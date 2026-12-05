@@ -93,7 +93,7 @@ function Run($what, [string[]]$cmd) {
   & $cmd[0] $cmd[1..($cmd.Length - 1)] *>> $log
   if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "$what に失敗しました（$log）。" }
 }
-Run '部品のインストール' @($npm, 'ci', '--no-audit', '--no-fund', '--loglevel=error')
+Run '部品のインストール' @($npm, 'ci', '--include=dev', '--no-audit', '--no-fund', '--loglevel=error')
 Run 'データベースの準備' @($npm, 'exec', '--', 'prisma', 'generate')
 Run 'データベースの準備' @($npm, 'exec', '--', 'prisma', 'db', 'push', '--skip-generate')
 Run '書き出し' @($npm, 'exec', '--', 'next', 'build')

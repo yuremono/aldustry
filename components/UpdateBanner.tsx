@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 
-type Info = { current: string; latest: string | null; available: boolean };
+type Info = { current: string; latest: string | null; available: boolean; failed: string | null };
 
 /** 新しい版が出ていたら知らせ、押すと更新する。更新中は画面が止まるので、戻るまで待って読み込み直す。 */
 export default function UpdateBanner() {
@@ -31,6 +31,11 @@ export default function UpdateBanner() {
       try {
         const now: Info = await (await fetch('/api/update', { cache: 'no-store' })).json();
         if (now.current === target) { clearInterval(timer); location.reload(); }
+        if (now.failed) {
+          clearInterval(timer);
+          setState('error');
+          setMessage(`更新できませんでした（${now.failed}）。前の版のまま使えます。`);
+        }
       } catch {}
       if (Date.now() - started > 20 * 60 * 1000) {
         clearInterval(timer);

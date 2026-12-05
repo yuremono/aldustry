@@ -81,7 +81,7 @@ else
   fail "インストールするもの（SOURCE_DIR か TARBALL_URL）が指定されていません。"
 fi
 cd "$APP_DIR"
-npm ci --no-audit --no-fund --loglevel=error >"$APP_HOME/logs/install.log" 2>&1 || fail "部品をインストールできませんでした（$APP_HOME/logs/install.log）。"
+npm ci --include=dev --no-audit --no-fund --loglevel=error >"$APP_HOME/logs/install.log" 2>&1 || fail "部品をインストールできませんでした（$APP_HOME/logs/install.log）。"
 npx prisma generate >>"$APP_HOME/logs/install.log" 2>&1
 npx prisma db push --skip-generate >>"$APP_HOME/logs/install.log" 2>&1
 NEXT_TELEMETRY_DISABLED=1 npx next build >>"$APP_HOME/logs/install.log" 2>&1 || fail "書き出しに失敗しました（$APP_HOME/logs/install.log）。"

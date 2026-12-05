@@ -3,7 +3,7 @@
  * POST /api/update - 最新の版に更新する（この画面からの操作だけ受け付ける）
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { currentVersion, isNewer, latestRelease, startUpdate } from '@/lib/services/update';
+import { currentVersion, isNewer, lastUpdateFailed, latestRelease, startUpdate } from '@/lib/services/update';
 
 export async function GET() {
   const current = await currentVersion();
@@ -13,6 +13,7 @@ export async function GET() {
     latest: latest?.version ?? null,
     notes: latest?.notes ?? '',
     available: !!latest && isNewer(latest.version, current),
+    failed: await lastUpdateFailed(),
   });
 }
 

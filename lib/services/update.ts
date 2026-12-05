@@ -12,6 +12,7 @@ import { pipeline } from 'node:stream/promises';
 
 const REPO = 'yuremono/aldustry';
 const ASSET = 'app.tar.gz';
+const UPDATE_MARK = '=== update';
 const DOWNLOAD_PREFIX = `https://github.com/${REPO}/releases/download/`;
 
 export const appHome = () => process.env.ALDUSTRY_HOME || path.join(os.homedir(), '.aldustry');
@@ -83,11 +84,22 @@ export async function startUpdate(release: LatestRelease): Promise<string> {
     await fs.writeFile(scriptPath, '\uFEFF' + text, 'utf8');
   }
   const logPath = path.join(logs, 'update.log');
+  await fs.appendFile(logPath, `\n${UPDATE_MARK} ${release.version} ${new Date().toISOString()}\n`);
   const log = openSync(logPath, 'a');
-  const env = { ...process.env, NO_LOGIN: '1', NO_OPEN: '1', TARBALL_URL: `file://${tarball}`, TARBALL_PATH: tarball };
+  // 画面の NODE_ENV=production を受け継ぐと、書き出しに要る部品が入らない
+  const env: Record<string, string | undefined> = { ...process.env, NO_LOGIN: '1', NO_OPEN: '1', TARBALL_URL: `file://${tarball}`, TARBALL_PATH: tarball };
+  delete env.NODE_ENV;
   const child = win
-    ? spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], { detached: true, stdio: ['ignore', log, log], env, windowsHide: true })
-    : spawn('/bin/bash', [scriptPath], { detached: true, stdio: ['ignore', log, log], env });
+    ? spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', scriptPath], { detached: true, stdio: ["ignore", log, log], env: env as NodeJS.ProcessEnv, windowsHide: true })
+    : spawn('/bin/bash', [scriptPath], { detached: true, stdio: ["ignore", log, log], env: env as NodeJS.ProcessEnv });
   child.unref();
   return logPath;
+}
+
+/** 最後の更新が失敗したか（ログの最後の開始の印より後に ✗ の行があるか） */
+export async function lastUpdateFailed(): Promise<string | null> {
+  const text = await fs.readFile(path.join(appHome(), 'logs', 'update.log'), 'utf8').catch(() => '');
+  const last = text.slice(text.lastIndexOf(UPDATE_MARK));
+  const line = last.split('\n').find((l) => l.startsWith('✗'));
+  return line ? line.replace(/^✗\s*/, '') : null;
 }
