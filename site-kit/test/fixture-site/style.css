@@ -1,0 +1,148 @@
+:root {
+  --bg: #fbf6ee;
+  --ink: #3b2a1e;
+  --sub: #7a5c45;
+  --accent: #b9772a;
+  --line: #e6d8c4;
+  --gutter: 16px;
+  --max: 1080px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #2a211a;
+    --ink: #f4ead9;
+    --sub: #d2bfa6;
+    --accent: #e0a458;
+    --line: #4a3c2f;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #2a211a;
+  --ink: #f4ead9;
+  --sub: #d2bfa6;
+  --accent: #e0a458;
+  --line: #4a3c2f;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Sans JP", "Hiragino Sans", sans-serif;
+  font-size: 16px;
+  line-height: 1.8;
+  word-break: auto-phrase;
+}
+
+h1, h2, h3 {
+  font-family: "Zen Maru Gothic", "Noto Sans JP", sans-serif;
+  line-height: 1.4;
+  margin: 0;
+}
+
+p { margin: 0; }
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 16px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-family: "Zen Maru Gothic", sans-serif; font-weight: 700; font-size: 20px; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 16px; }
+.site-header a { color: var(--ink); text-decoration: none; }
+
+main > section {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 56px var(--gutter);
+}
+
+.hero { text-align: center; padding-top: 72px; padding-bottom: 72px; }
+.kana { color: var(--sub); font-size: 16px; letter-spacing: 0.2em; }
+.hero h1 { font-size: 48px; font-weight: 700; margin: 8px 0 16px; }
+.lead { font-family: "Zen Maru Gothic", sans-serif; font-weight: 500; font-size: 20px; color: var(--accent); }
+.intro { max-width: 36em; margin: 16px auto 0; color: var(--sub); }
+
+h2 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+h2 .en { font-size: 16px; letter-spacing: 0.2em; color: var(--accent); font-weight: 500; font-family: "Noto Sans JP", sans-serif; }
+
+.menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), 1fr);
+  gap: 16px;
+}
+.menu-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  background: color-mix(in srgb, var(--bg) 94%, var(--accent));
+}
+.menu-item h3 { font-size: 19px; font-weight: 700; }
+.menu-item .price { color: var(--accent); font-weight: 700; margin: 4px 0 8px; font-size: 18px; }
+.menu-item p:last-child { color: var(--sub); }
+
+.note { margin-top: 20px; font-size: 14px; color: var(--sub); }
+
+.hours { background: color-mix(in srgb, var(--bg) 92%, var(--accent)); max-width: none; }
+.hours .wrap { max-width: var(--max); margin: 0 auto; }
+.hour-list { margin: 0; max-width: 480px; }
+.hour-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hour-row dt { font-weight: 700; white-space: nowrap; }
+.hour-row dd { margin: 0; }
+
+.address { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+
+.contact { text-align: center; }
+.contact p { margin-bottom: 24px; color: var(--sub); }
+.contact h2 { align-items: center; }
+.tel-button {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 20px;
+  padding: 16px 32px;
+  border-radius: 999px;
+  min-height: 48px;
+}
+
+.site-footer {
+  text-align: center;
+  padding: 32px var(--gutter);
+  border-top: 1px solid var(--line);
+  color: var(--sub);
+  font-size: 16px;
+}
+
+@media (max-width: 760px) {
+  .menu-list { grid-template-columns: 1fr; }
+  .hero { padding-top: 48px; padding-bottom: 48px; }
+  .hero h1 { font-size: 36px; }
+  .lead { font-size: 18px; }
+  main > section { padding-top: 40px; padding-bottom: 40px; }
+  h2 { font-size: 24px; }
+}

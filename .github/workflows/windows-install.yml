@@ -1,0 +1,63 @@
+name: Windows install test
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/static-site]
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 配るフォルダを作る
+        run: node scripts/build-package.mjs "$env:RUNNER_TEMP\dist"
+      - name: zip にして展開する（依頼主と同じ形）
+        shell: powershell
+        run: |
+          Compress-Archive "$env:RUNNER_TEMP\dist\aldustry-windows" "$env:RUNNER_TEMP\aldustry-windows.zip"
+          Expand-Archive "$env:RUNNER_TEMP\aldustry-windows.zip" "$env:USERPROFILE\Downloads" -Force
+          Get-ChildItem "$env:USERPROFILE\Downloads\aldustry-windows"
+      - name: スクリプトを Windows PowerShell 5.1 で読めるか
+        shell: powershell
+        run: |
+          $bad = 0
+          foreach ($f in Get-ChildItem "$env:USERPROFILE\Downloads\aldustry-windows\*.ps1") {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $bad++; Write-Host "$($f.Name): $($errors | Out-String)" }
+          }
+          if ($bad) { exit 1 }
+      - name: node が無い状態でインストールする（Claude Code は公式の方法で入れる）
+        shell: powershell
+        run: |
+          $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch 'node' }) -join ';'
+          if (Get-Command node -ErrorAction SilentlyContinue) { Write-Host 'node がまだ見える'; exit 1 }
+          $env:TARBALL_PATH = "$env:USERPROFILE\Downloads\aldustry-windows\app.tar.gz"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\aldustry-windows\install.ps1"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:USERPROFILE\.aldustry\logs\install.log" -Tail 80; exit 1 }
+      - name: 画面が開くか・自動起動が入ったか
+        shell: powershell
+        run: |
+          (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3456).StatusCode
+          Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'Aldustry.vbs')
+          Test-Path "$env:USERPROFILE\.local\bin\claude.exe"
+          & "$env:USERPROFILE\.local\bin\claude.exe" --version
+      - name: スキルの確認スクリプト（Edge で撮る）と公開の下準備
+        shell: powershell
+        run: |
+          $node = "$env:USERPROFILE\.aldustry\node\node.exe"
+          $skill = "$env:USERPROFILE\.aldustry\app\site-kit\skill\scripts"
+          Copy-Item -Recurse site-kit\test\fixture-site "$env:RUNNER_TEMP\site"
+          & $node "$skill\check.mjs" --dir "$env:RUNNER_TEMP\site"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $node "$skill\shoot.mjs" --dir "$env:RUNNER_TEMP\site"
+          & $node "$skill\publish.mjs" --dir "$env:RUNNER_TEMP\site" --dry-run
+      - name: 画面のログ
+        if: always()
+        shell: powershell
+        run: |
+          Get-Content "$env:USERPROFILE\.aldustry\logs\studio.log" -Tail 40 -ErrorAction SilentlyContinue
+          Get-Content "$env:USERPROFILE\.aldustry\logs\install.log" -Tail 40 -ErrorAction SilentlyContinue
