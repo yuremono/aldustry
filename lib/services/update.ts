@@ -41,18 +41,18 @@ export interface LatestRelease {
   notes: string;
 }
 
+// 回数制限のある GitHub API は使わず、releases/latest が最新のタグへ転送される先を読む
 export async function latestRelease(): Promise<LatestRelease | null> {
-  const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'aldustry-updater' },
+  const res = await fetch(`https://github.com/${REPO}/releases/latest`, {
+    method: 'HEAD',
+    redirect: 'manual',
+    headers: { 'User-Agent': 'aldustry-updater' },
     signal: AbortSignal.timeout(10000),
     cache: 'no-store',
   });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const asset = (data.assets ?? []).find((a: { name: string }) => a.name === ASSET);
-  const url: string | undefined = asset?.browser_download_url;
-  if (!url || !url.startsWith(DOWNLOAD_PREFIX)) return null;
-  return { version: String(data.tag_name).replace(/^v/, ''), url, notes: String(data.body ?? '') };
+  const tag = (res.headers.get('location') ?? '').match(/\/releases\/tag\/(v\d+(?:\.\d+)*)$/)?.[1];
+  if (!tag) return null;
+  return { version: tag.slice(1), url: `${DOWNLOAD_PREFIX}${tag}/${ASSET}`, notes: '' };
 }
 
 /** 新しい版を取り、別のプロセスでインストールし直す。画面はこのあと止まり、終わると起動し直す。 */

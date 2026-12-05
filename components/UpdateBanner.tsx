@@ -29,7 +29,7 @@ export default function UpdateBanner() {
     const started = Date.now();
     const timer = setInterval(async () => {
       try {
-        const now: Info = await (await fetch('/api/update', { cache: 'no-store' })).json();
+        const now: Info = await (await fetch('/api/update?local=1', { cache: 'no-store' })).json();
         if (now.current === target) { clearInterval(timer); location.reload(); }
         if (now.failed) {
           clearInterval(timer);

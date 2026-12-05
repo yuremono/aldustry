@@ -5,9 +5,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { currentVersion, isNewer, lastUpdateFailed, latestRelease, startUpdate } from '@/lib/services/update';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const current = await currentVersion();
-  const latest = await latestRelease().catch(() => null);
+  // ?local=1 は更新を待つ間の確認。GitHub には問い合わせない
+  const latest = request.nextUrl.searchParams.has('local') ? null : await latestRelease().catch(() => null);
   return NextResponse.json({
     current,
     latest: latest?.version ?? null,
