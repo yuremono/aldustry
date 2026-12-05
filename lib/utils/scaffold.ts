@@ -387,22 +387,20 @@ export async function scaffoldStaticSite(projectPath: string, projectId: string)
   } catch (error) {
     console.warn('[Scaffold] aldustry skill was not copied:', error);
   }
+  // 同梱のほかのスキル（site-kit/skills/<名前>）
+  const extraSkills = path.join(kitDir, 'skills');
+  for (const name of await fs.readdir(extraSkills).catch(() => [] as string[])) {
+    try {
+      await fs.cp(path.join(extraSkills, name), path.join(projectPath, '.claude', 'skills', name), { recursive: true, dereference: true });
+    } catch (error) {
+      console.warn(`[Scaffold] ${name} skill was not copied:`, error);
+    }
+  }
 
-  await writeFileIfMissing(path.join(projectPath, 'AGENTS.md'), SITE_AGENTS_MD);
+  await writeFileIfMissing(path.join(projectPath, 'AGENTS.md'), await fs.readFile(path.join(kitDir, 'site-agents.md'), 'utf8'));
   await writeFileIfMissing(path.join(projectPath, 'CLAUDE.md'), '@AGENTS.md\n');
   // スキルとプレビュー用のスクリプトは作業の道具なので、依頼主の版の履歴に入れない
-  await writeFileIfMissing(path.join(projectPath, '.gitignore'), 'node_modules/\n.history/\n.claude/\n.site/\n');
+  await writeFileIfMissing(path.join(projectPath, '.gitignore'), 'node_modules/\n.history/\n.claude/\n.site/\n.sankou/\n');
   await ensurePreviewInspectorScript(projectPath);
 }
 
-const SITE_AGENTS_MD = `# このフォルダ
-
-依頼主のサイトを1つ作り、更新する場所。作り方は \`.claude/skills/aldustry/SKILL.md\` に従う。
-
-- サイトのフォルダはこのフォルダ（\`--dir .\`）。スクリプトは \`node .claude/skills/aldustry/scripts/<名前> --dir .\` で実行する。
-- プレビューはこの画面が自動で出す。\`serve.mjs\` は使わない。配信や開発サーバーを自分で立てない。\`content.json\` などを保存すると、プレビューが自動で書き出し直して再読み込みする。
-- 控えと前に戻すは、この画面の「Version History」が受け持つ。\`history.mjs\` は使わない。
-- 依存パッケージを入れない。React・Next.js・Tailwind などのフレームワークを使わない。
-- 依頼主への報告に URL は書かない（プレビューは画面の右に出ている）。
-- 公開は aldustry スキルの「公開する」に従い、\`publish.mjs\` で Cloudflare に出す。公開した URL は依頼主に伝える。
-`;
