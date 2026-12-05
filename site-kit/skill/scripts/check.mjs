@@ -36,7 +36,8 @@ function factCheck() {
   const problems = [];
   const html = readFileSync(join(dir, "index.html"), "utf8");
   const fresh = readFileSync(build(content, "fresh").out, "utf8");
-  if (fresh !== html) problems.push("index.html が content.json と一致しない（node build.mjs を実行する）");
+  const lf = (s) => s.replace(/\r\n/g, "\n");
+  if (lf(fresh) !== lf(html)) problems.push("index.html が content.json と一致しない（node build.mjs を実行する）");
   const want = tokens(strings(content).join("\n"));
   const got = tokens(htmlText(html));
   for (const t of want) if (!got.has(t)) problems.push(`content.json にあり index.html にない: ${t}`);
