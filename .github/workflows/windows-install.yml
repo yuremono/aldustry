@@ -34,7 +34,7 @@ jobs:
         shell: powershell
         run: |
           $env:Path = ($env:Path -split ';' | Where-Object { $_ -notmatch 'node' }) -join ';'
-          if (Get-Command node -ErrorAction SilentlyContinue) { Write-Host 'node がまだ見える'; exit 1 }
+          if (Get-Command node -ErrorAction SilentlyContinue) { Write-Host 'node is still on PATH'; exit 1 }
           $env:TARBALL_PATH = "$env:USERPROFILE\Downloads\aldustry-windows\app.tar.gz"
           powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Downloads\aldustry-windows\install.ps1"
           if ($LASTEXITCODE -ne 0) { Get-Content "$env:USERPROFILE\.aldustry\logs\install.log" -Tail 80; exit 1 }
