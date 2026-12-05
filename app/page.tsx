@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import GlobalSettings from '@/components/settings/GlobalSettings';
+import UpdateBanner from '@/components/UpdateBanner';
 import { useGlobalSettings } from '@/contexts/GlobalSettingsContext';
 import { getDefaultModelForCli, getModelDisplayName } from '@/lib/constants/cliModels';
 import { getReasoningEffortLabel } from '@/lib/constants/reasoningEffort';
@@ -1230,6 +1231,7 @@ export default function HomePage() {
       </main>
 
       {/* Global Settings Modal */}
+      <UpdateBanner />
       <GlobalSettings
         isOpen={showGlobalSettings}
         onClose={() => setShowGlobalSettings(false)}

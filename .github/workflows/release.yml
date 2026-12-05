@@ -1,0 +1,26 @@
+# v から始まるタグ（例: v0.1.1）を送ると、その版を Releases に出す。
+# 依頼主の画面は、ここに出た app.tar.gz を取りに来て更新する。
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: タグと package.json の版が同じか
+        run: |
+          v="$(node -p 'require("./package.json").version')"
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "package.json is $v but tag is $GITHUB_REF_NAME"; exit 1; }
+      - name: 配るものを作る
+        run: |
+          node scripts/build-package.mjs dist
+          cp dist/aldustry-mac/app.tar.gz dist/app.tar.gz
+          cd dist && for n in aldustry-mac aldustry-windows; do zip -qry "$n.zip" "$n"; done
+      - name: Releases に出す
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/app.tar.gz dist/aldustry-mac.zip dist/aldustry-windows.zip --title "$GITHUB_REF_NAME" --generate-notes
