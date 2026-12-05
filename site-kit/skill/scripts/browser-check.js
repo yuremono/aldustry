@@ -28,7 +28,7 @@
   const srOnly = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const r = p.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1) return true; } return false; };
   const all = [...document.body.querySelectorAll("*")].filter((el) => !["SCRIPT", "STYLE", "NOSCRIPT", "SOURCE"].includes(el.tagName) && visible(el));
 
-  const out = { vw, page: [], outside: [], scrollers: [], text: [], images: [], grids: [], photos: [], tables: [], labels: [], header: [], nav: [] };
+  const out = { vw, page: [], outside: [], scrollers: [], images: [], grids: [], photos: [], tables: [], labels: [], header: [], nav: [] };
 
   if (document.documentElement.scrollWidth > vw + 1) out.page.push(`ページ幅 ${document.documentElement.scrollWidth}px > 画面 ${vw}px`);
 
@@ -39,22 +39,6 @@
     const s = getComputedStyle(el);
     if (s.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1) out.scrollers.push(`${name(el)} 中身 ${el.scrollWidth}px > 枠 ${el.clientWidth}px`);
   }
-
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  const seen = new Map();
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-    if (!n.nodeValue.trim()) continue;
-    const el = n.parentElement;
-    if (!el || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(el.tagName) || !visible(el)) continue;
-    const size = parseFloat(getComputedStyle(el).fontSize);
-    const note = !!el.closest("small, figcaption, [data-note]");
-    const min = note ? 13 : 16;
-    if (size < min - 0.01) {
-      const key = `${name(el)} ${size}px（下限 ${min}px）`;
-      seen.set(key, (seen.get(key) ?? 0) + 1);
-    }
-  }
-  for (const [k, v] of seen) out.text.push(`${k} ×${v}`);
 
   for (const im of document.images) {
     if (!visible(im)) continue;

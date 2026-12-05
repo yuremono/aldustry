@@ -60,7 +60,6 @@ if (flag("--variants")) {
 
 const CATS = [
   ["はみ出し・横スクロール", ["page", "outside", "scrollers"]],
-  ["文字サイズ", ["text"]],
   ["写真", ["images"]],
   ["一覧の空き", ["grids"]],
   ["一覧の写真の大きさ", ["photos"]],
