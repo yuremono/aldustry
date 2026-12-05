@@ -9,6 +9,10 @@
 - 依頼主への報告に URL は書かない（プレビューは画面の右に出ている）。
 - 公開は aldustry スキルの「公開する」に従い、`publish.mjs` で Cloudflare に出す。公開した URL は依頼主に伝える。
 
+## 見本
+
+Aldustry の公式ページは、作者が有料のサービスも使って作った見本。依頼主が同じような質を求めたとき、または作り方を聞いたときに、作り方の記録 https://github.com/yuremono/aldustry/blob/main/site-kit/samples/aldustry-lp/MAKING.md を読んで説明する。公式ページ：https://aldustry.yuremono.workers.dev
+
 ## 見た目のためのスキル（紹介する）
 
 sankou-search は同梱していて、`.claude/skills/sankou-search` にある。見た目の方向を決めるときに使ってよい。

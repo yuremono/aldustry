@@ -1,0 +1,416 @@
+:root {
+  --mc: #FF48B0;
+  --sc: #3255A4;
+  --ac: #FFE800;
+  --bc: #F2ECE0;
+  --tx: #1F1F24;
+  --gr: #6F6A62;
+  --wh: #FFFFFF;
+  --bk: #1F1F24;
+  --h1FZ: clamp(4rem, 8.4vw, 6.5rem);
+  --h2FZ: clamp(2.25rem, 4.6vw, 3.5rem);
+  --h3FZ: clamp(1.75rem, 3vw, 2rem);
+  --PFZ: 1.5rem;
+  --btnFZ: 1.25rem;
+  --bodyFZ: 1.125rem;
+  --emFZ: clamp(6rem, 12.8vw, 10rem); /* h1〜h3 より大きい番号用 */
+  --section-block: 150px;
+  --wid: 1440px;   /* 基本の本文幅 */
+  --gutter: 40px;  /* 画面が狭いときの最小の左右余白 */
+  /* 左右余白：本文幅 --wid を保ち、残りを左右に分ける。% は使う要素の幅に対して計算される */
+  --section-inline: max(var(--gutter), (100% - var(--wid)) / 2);
+  --gap: 32px;
+  --rad: 16px;
+  --bdw: 2px;
+  --tear: 60px;
+  --J: "LINE Seed JP", sans-serif;
+  --E: "Instrument Serif", serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 100%; scroll-behavior: smooth; }
+@media (max-width: 834px) { html { font-size: 87.5%; } }
+body {
+  margin: 0;
+  overflow-x: hidden;
+  font-family: var(--J);
+  font-weight: 400;
+  font-size: var(--bodyFZ);
+  line-height: 1.75;
+  color: var(--tx);
+  background: var(--bc);
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration: none; }
+h1, h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h2 { font-size: var(--h2FZ); font-weight: 700; line-height: 1.25; }
+.lead { font-size: var(--PFZ); }
+.inner { margin: 0 auto; padding: 0 var(--section-inline); }
+
+/* 大判リソ：固定キャンバスと紙の粒 */
+.riso { position: fixed; inset: 0; width: 100vw; height: 100lvh; z-index: -2; display: block; }
+.grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: url(img/opt/paper.webp) repeat; mix-blend-mode: multiply; opacity: .9; }
+
+/* 窓：大判リソを見せるセクション（背景を持たない） */
+.win { position: relative; }
+
+/* 紙：上下がちぎれた紙。区切りはこの縁だけ */
+.sheet { position: relative; z-index: 1; padding: var(--section-block) 0; }
+/* 紙の地：上下の破れ目は高さ --tear に固定し、横は比率を保って繰り返す。中は縦だけ伸ばす */
+.sheet::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--tear) * -1) 0; border-style: solid; border-width: var(--tear) 0; border-image: var(--band) 48 0 48 0 fill / var(--tear) 0 / 0 repeat stretch; }
+.sheet-blue::before { --band: url(img/opt/band-blue-trim.webp); }
+.sheet-pink::before { --band: url(img/opt/band-pink-trim.webp); }
+.sheet-yellow::before { --band: url(img/opt/band-yellow-trim.webp); }
+.sheet-paper::before {
+  background: var(--bc) url(img/opt/paper.webp) repeat; border-image: none; border-color: transparent; background-origin: border-box;
+  -webkit-mask-box-image: url(img/opt/band-blue-trim.webp) 48 0 48 0 / var(--tear) 0 repeat stretch;
+}
+
+/* buttons */
+.btns { display: flex; flex-wrap: wrap; gap: 1rem; }
+.btn { display: inline-flex; align-items: center; justify-content: center; padding: 1.125rem 32px; border-radius: 999px; font-size: var(--btnFZ); font-weight: 700; line-height: 1.25; transition: transform .2s; }
+.btn:hover { transform: translateY(-3px) rotate(-1deg); }
+.btn-pink { background: var(--mc); color: var(--tx); }
+.btn-dark { background: var(--tx); color: var(--wh); }
+.btn-white { background: var(--wh); color: var(--tx); }
+
+/* header */
+.header { position: relative; z-index: 10; display: flex; align-items: center; gap: 48px; height: 96px; padding: 0 var(--section-inline); }
+.h_logo { display: flex; align-items: center; gap: .75rem; margin-right: auto; font-family: var(--E); font-style: italic; font-size: var(--h3FZ); }
+.h_nav { display: flex; gap: 1em; }
+.h_nav a { background: var(--bc); padding: 0 .25em; }
+.h_nav a:hover { color: var(--mc); }
+.h_btn { padding: .875rem 28px; font-size: var(--bodyFZ); }
+
+/* mv：うねり帯の窓 */
+.mv { min-height: calc(100svh - 96px); max-width: 1920px; margin: 0 auto; padding: 1.5rem var(--section-inline) 200px; display: grid; grid-template-columns: auto 440px 1fr; gap: 64px; align-items: start; }
+.mv_it { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 1.5rem; font-weight: 700; line-height: 1; }
+.mv_it > span { writing-mode: vertical-rl; background: var(--wh); padding: 1.5rem 1rem; }
+.mv_it > span + span { margin-top: 96px; }
+.mv_lead { display: flex; flex-direction: column; gap: 1.5rem; padding: 32px; margin-top: 96px; background: var(--bc); border-radius: 4px; }
+.mv_catch { font-size: var(--h3FZ); font-weight: 700; line-height: 1.5; }
+.mv_lead .btns { flex-direction: column; align-items: flex-start; }
+.mv_scene { position: relative; padding-top: 40px; }
+.mv_duo { width: 100%; max-width: 680px; margin-left: auto; }
+.chat { position: absolute; z-index: 1; padding: 1.25rem 28px; font-size: var(--PFZ); font-weight: 700; line-height: 1.5; border-radius: 32px; }
+.chat-you { left: -60px; top: 300px; background: var(--mc); border-bottom-right-radius: 6px; }
+.chat-aldus { left: 22.5%; top: 0; background: var(--wh); border: 3px solid var(--tx); border-bottom-left-radius: 6px; font-size: var(--bodyFZ); }
+
+/* crew */
+.crew_list { display: grid; grid-template-columns: 1fr 1fr; gap: 96px; margin-top: 64px; }
+.crew_item { display: flex; align-items: flex-end; gap: 32px; }
+.crew_item img { width: 300px; flex-shrink: 0; }
+.crew_item figcaption { display: flex; flex-direction: column; gap: .5rem; padding-bottom: 1.5rem; }
+.crew_item strong { font-family: var(--E); font-style: italic; font-weight: 400; font-size: var(--h2FZ); line-height: 1; }
+.crew_item span { align-self: flex-start; background: var(--tx); color: var(--ac); padding: .125rem .75rem; font-weight: 700; }
+
+/* asks */
+.asks_body { display: flex; flex-wrap: wrap; align-items: center; gap: 64px; margin-top: 64px; }
+.asks_list { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.asks_list li { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.asks_list .in-1 { padding-left: 12.5%; }
+.asks_list .in-2 { padding-left: 5%; }
+.asks_list .in-3 { padding-left: 20%; }
+.asks_list span { color: var(--gr); }
+.bubble { padding: 1.5rem 40px; border-radius: 40px 40px 8px 40px; font-size: var(--h3FZ); font-weight: 700; line-height: 1.375; max-width: 100%; }
+.b-pink { background: var(--mc); }
+.b-yellow { background: var(--ac); }
+.b-blue { background: var(--sc); color: var(--wh); }
+.b-dark { background: var(--tx); color: var(--wh); }
+
+/* steps */
+.steps { color: var(--wh); }
+.steps_list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 64px; margin-top: 64px; }
+.steps_prop { height: 240px; display: flex; align-items: flex-end; }
+.steps_prop img { height: 240px; width: auto; }
+.steps_ttl { display: flex; align-items: baseline; gap: 1rem; margin: 1rem 0 1.5rem; font-size: var(--h3FZ); font-weight: 700; line-height: 1; }
+.steps_ttl em { font-family: var(--E); font-size: var(--emFZ); font-weight: 400; color: var(--mc); line-height: .75; }
+
+/* trades：道具の重ね刷りの窓 */
+.trades { min-height: 100svh; padding: 180px var(--section-inline); display: flex; justify-content: space-between; align-items: flex-end; gap: 64px; }
+.trades_it { align-self: flex-start; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 1.5rem; line-height: 1; }
+.trades_it > span { writing-mode: vertical-rl; background: var(--wh); padding: 1.5rem 1rem; }
+.trades_it > span + span { margin-top: 120px; }
+.trades_note { width: 480px; padding: 32px; background: var(--wh); }
+
+/* publish */
+.publish_inner { display: flex; align-items: center; gap: 80px; }
+.publish_text { flex: 0 0 560px; display: flex; flex-direction: column; gap: 1.5rem; }
+.publish_kids { flex: 1; min-width: 0; max-width: 800px; }
+
+/* yours */
+.yours_inner { display: flex; align-items: center; gap: 96px; }
+.yours_duo { flex: 0 0 560px; width: 560px; }
+.yours_text { flex: 1; }
+.rows { margin-top: 48px; }
+.rows div { display: grid; grid-template-columns: 200px 1fr; column-gap: 1.5rem; padding: 28px 0; border-bottom: 1px solid var(--tx); }
+.rows dt { font-size: var(--PFZ); font-weight: 700; line-height: 1.375; }
+
+/* needs */
+.head-row { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: var(--gap); }
+.needs_table { width: 100%; margin-top: 64px; border-collapse: collapse; text-align: left; }
+.needs_table th, .needs_table td { width: 33.33%; padding: 1.5rem 0; border-bottom: 1px solid var(--tx); font-weight: 400; }
+.needs_table th { font-weight: 700; }
+.needs_table thead th { color: var(--gr); }
+
+/* cta：広がる弧の窓 */
+.cta { min-height: 100svh; display: flex; align-items: center; padding: 200px 0; }
+.cta .inner { width: 100%; }
+.cta_inner { display: flex; align-items: center; justify-content: space-between; gap: 64px; }
+.cta_text { display: flex; flex-direction: column; gap: 32px; padding: 48px; background: var(--bc); border-radius: 4px; }
+.cta_art { display: flex; align-items: flex-end; flex-shrink: 0; }
+
+
+/* ---------- 動き ---------- */
+
+/* 見出し：弟子が歩いたあとに1文字ずつ出る */
+.ch { display: inline-block; opacity: 0; position: relative; }
+.ch.on { animation: chIn .7s cubic-bezier(.2,.8,.2,1) forwards; }
+.ch.on::before { content: ""; position: absolute; inset: 7.5% -2.5%; background: var(--mc); transform-origin: right; animation: chCursor .5s steps(3) forwards; }
+@keyframes chIn {
+  0% { opacity: 1; transform: translateY(.35em); color: transparent; text-shadow: .08em 0 var(--mc), -.08em 0 var(--sc); }
+  45% { color: transparent; text-shadow: .05em .02em var(--mc), -.05em 0 var(--sc); }
+  100% { opacity: 1; transform: none; text-shadow: 0 0 transparent; }
+}
+@keyframes chCursor { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+[data-walk] { position: relative; width: fit-content; max-width: 100%; }
+.walker { position: absolute; left: 0; pointer-events: none; z-index: 2; background-repeat: no-repeat; }
+
+/* イラスト：入ってくる → 待機の動き */
+.ill { opacity: 0; transform: translateY(40px) scale(.94) rotate(-2deg); }
+.ill.in { opacity: 1; transform: none; transition: opacity .6s, transform .9s cubic-bezier(.3,1.6,.5,1); }
+.ill.idle[data-idle="bob"] { animation: bob 6.4s ease-in-out infinite; }
+.ill.idle[data-idle="sway"] { animation: sway 9.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.ill.idle[data-idle="tilt"] { animation: tilt 3.2s steps(2) infinite; }
+.ill.idle[data-idle="run"] { animation: run 1s steps(2) infinite; }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes sway { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+@keyframes tilt { 50% { transform: rotate(-3deg); } }
+@keyframes run { 50% { transform: translateY(-8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ch, .ill { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .ch::before, .walker { display: none; }
+}
+
+/* narrow screens */
+@media (max-width: 1280px) {
+  :root { --section-block: 120px; }
+  .h_nav { display: none; }
+  /* タブレット：縦書きとリードは横並びを保ち、絵は下の段に回す */
+  .mv { grid-template-columns: auto minmax(18rem, 440px); justify-content: center; gap: 2.5rem; padding-bottom: 120px; }
+  .mv_lead { padding: 1.5rem; }
+  .mv_lead .btn { padding: .875rem 1.5rem; font-size: 1rem; white-space: nowrap; }
+  .mv_scene { grid-column: 1 / -1; }
+  .publish_inner, .yours_inner, .cta_inner { flex-direction: column; align-items: stretch; }
+  .asks_aldus, .publish_text, .yours_duo { flex: none; width: auto; max-width: 640px; }
+  .asks_list li[class] { padding-left: 0; }
+  .crew_list, .steps_list { grid-template-columns: 1fr; }
+  .trades { flex-direction: column; align-items: flex-start; }
+  .trades_note { width: auto; }
+  .rows div { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  :root { --gutter: 16px; --PFZ: 1.125rem; --tear: 30px; }
+  .header { padding: 0 1rem; gap: .75rem; }
+  .h_btn { padding: .625rem 1rem; font-size: .875rem; }
+  .chat { position: relative; display: inline-block; margin-bottom: .75rem; }
+  .chat-aldus { top: 0; }
+  .crew_item { flex-direction: column; align-items: flex-start; }
+  .crew_item img { width: 200px; }
+  .bubble { padding: 1.125rem 1.5rem; white-space: normal; }
+  .asks_reply { font-size: .75rem; }
+  .needs_table { font-size: .875rem; }
+  .cta_text { padding: 1.5rem; }
+  .cta_art img:first-child { width: 200px; }
+  .cta_art img:last-child { width: 150px; }
+}
+
+/* 吹き出し：あなた（頼む側）と Aldus（受ける側） */
+.chat small { display: block; font-size: .875rem; font-weight: 700; letter-spacing: .1em; opacity: .7; }
+.chat::after { content: ""; position: absolute; bottom: -14px; width: 28px; height: 18px; background: inherit; }
+.chat-you::after { right: 28px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.chat-aldus::after { left: 28px; clip-path: polygon(0 0, 100% 0, 0 100%); border: 0; }
+.chat-aldus::before { content: ""; position: absolute; bottom: -20px; left: 25px; width: 34px; height: 22px; background: var(--tx); clip-path: polygon(0 0, 100% 0, 0 100%); z-index: -1; }
+
+
+
+.props { display: flex; align-items: flex-end; gap: 1.5rem; }
+.needs .props { position: absolute; right: 0; bottom: 0; flex-direction: row; align-items: flex-end; gap: .5rem; pointer-events: none; }
+.needs .props img { width: auto; }
+.needs .props img:first-child { height: 96px; }
+.needs .props img:last-child { height: 280px; }
+
+
+/* フッター：わき上がりの上に開いた本を置き、奥付で終える */
+.footer { min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: 160px var(--section-inline) 320px; }
+.spread { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 1440px; background: var(--bc) url(img/opt/paper.webp); box-shadow: 0 3px 0 #d9d0bf, 0 6px 0 #cfc5b2, 0 10px 0 var(--sc), 14px 22px 0 rgba(31, 31, 36, .14); transform: rotate(-.6deg); }
+.spread::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 120px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(31, 31, 36, .12) 50%, transparent); pointer-events: none; }
+.spread_page { padding: 80px 88px; }
+.spread_l { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1.5rem; }
+.spread_img { width: 340px; }
+.spread_cap { text-align: center; font-weight: 700; line-height: 1.625; }
+.spread_cap span { font-size: .875rem; font-weight: 400; color: var(--gr); }
+.spread_r { display: flex; flex-direction: column; gap: 1.25rem; }
+.spread_r h2 { margin-bottom: .5rem; }
+.colophon { display: flex; align-items: center; gap: 1.25rem; margin-top: auto; padding-top: 28px; border-top: 1px solid var(--tx); }
+.colophon img { width: 72px; flex-shrink: 0; }
+.colophon_text { display: flex; flex-direction: column; gap: .125rem; }
+.colophon_motto { font-family: var(--E); font-style: italic; font-size: var(--h3FZ); line-height: 1.125; }
+.colophon_note { font-size: .875rem; font-weight: 700; }
+.colophon_copy { font-size: .75rem; color: var(--gr); }
+@media (max-width: 1280px) {
+  .spread { grid-template-columns: 1fr; transform: none; }
+  .spread::after { display: none; }
+  .spread_page { padding: 48px 32px; }
+  .spread_img { width: 240px; }
+}
+@media (max-width: 600px) {
+  .footer { padding: 120px 1rem 260px; gap: 80px; }
+  .spread_page { padding: 32px 1.25rem; }
+}
+
+/* 縦書きの見出しは、いちばん長い列が画面の高さに収まる大きさにする */
+.mv_it { font-size: min(6rem, calc((100svh - 13.5rem) / 7.4)); }
+.mv_it > span { padding: .25em .125em; }
+.mv_it > span + span { margin-top: 1em; }
+.trades { padding-top: 80px; padding-bottom: 80px; }
+.trades_it { font-size: min(4.5rem, calc((100svh - 10rem) / 12.6)); }
+.trades_it > span { padding: .25em .25em; }
+.trades_it > span + span { margin-top: 1em; }
+@media (max-width: 600px) {
+  .mv_it { font-size: min(3.5rem, calc((100svh - 9rem) / 7.4)); }
+  .trades_it { font-size: min(2.75rem, calc((100svh - 7.5rem) / 12.6)); }
+}
+
+/* 1行の見出しは折り返さない（狭い画面では折り返す） */
+.cta_text h2, .publish_text h2, .yours_text h2 { white-space: nowrap; }
+@media (max-width: 1280px) { .cta_text h2, .publish_text h2, .yours_text h2 { white-space: normal; } }
+
+/* 1600px 以下：ファーストビューの左右の余白を詰めて、絵の幅を確保する */
+@media (max-width: 1600px) and (min-width: 1281px) {
+  .mv { gap: 40px; grid-template-columns: auto 400px minmax(420px, 1fr); }
+}
+
+/* ファーストビュー：二人の下端を「話してなおす」の列の下端にそろえる */
+.mv_scene { align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 0; }
+.mv_duo { max-height: calc(100svh - 96px - 120px); width: auto; max-width: 100%; }
+
+/* 頼み方：Aldus の返事は縦書きの吹き出しで、Aldus の左に置く */
+.asks_aldus { flex: 0 1 640px; margin-left: auto; display: flex; align-items: flex-start; gap: 2.5rem; }
+.asks_aldus img { flex: 1; min-width: 0; height: auto; }
+.asks_aldus .asks_reply {
+  position: relative; flex: none; left: auto; top: auto; margin: 0;
+  writing-mode: vertical-rl; padding: 30px 1.25rem; border-radius: 40px; line-height: 1.75;
+  font-size: var(--bodyFZ); border: 3px solid var(--tx);
+  box-shadow: 6px 6px 0 var(--tx);
+}
+/* しっぽ：白い三角と、ずらした墨の三角を重ねて影にする。Aldus の口の高さへ向ける */
+.asks_aldus .asks_reply::after { left: auto; right: -25px; top: auto; bottom: 34px; width: 28px; height: 22px; background: var(--wh); clip-path: polygon(0 0, 100% 75%, 0 100%); }
+.asks_aldus .asks_reply::before { left: auto; right: -34px; top: auto; bottom: 26px; width: 36px; height: 32px; background: var(--tx); clip-path: polygon(0 0, 100% 77.5%, 0 100%); z-index: -1; }
+
+/* 使い方：上の段に番号（左）とイラスト（右）、下に見出しと本文 */
+.steps_top { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: 1.25rem; border-bottom: 2px solid var(--wh); }
+.steps_num { font-family: var(--E); font-size: var(--emFZ); font-style: italic; color: var(--mc); line-height: .75; }
+.steps_top .steps_prop { height: 200px; }
+.steps_top .steps_prop img { height: 200px; }
+.steps_ttl { display: block; margin: 1.5rem 0 .75rem; font-size: var(--h3FZ); font-weight: 700; line-height: 1.25; }
+
+/* フッターの見出し：右ページの幅に合わせて大きさを決め、折り返さない */
+.spread_r { container-type: inline-size; }
+.spread_r h2 { font-size: min(var(--h2FZ), calc(100cqi / 11.5)); white-space: nowrap; }
+@media (max-width: 1600px) and (min-width: 1281px) {
+  .spread_page { padding: 64px 56px; }
+  .spread_img { width: 280px; }
+}
+
+/* 飾り頭文字：網点の版・二重の枠・版ずれ・斜線の影。3行分の高さで回り込ませる */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.dropcap {
+  /* 本文2行分の高さで回り込ませ、3行目から本文を左端へ戻す。文字は上へはみ出す */
+  float: left; position: relative; z-index: 0;
+  height: calc(2 * var(--plh) - 12px); margin: .375rem .875rem 0 -.25rem;
+  display: flex; align-items: flex-end; justify-content: center;
+  font-size: calc(var(--plh) * 2.55); font-weight: 800; line-height: .875; white-space: nowrap; color: var(--mc);
+  text-shadow: 4px 3px 0 rgba(50, 85, 164, .9), -2px -1px 0 var(--tx);
+}
+.dropcap { padding-bottom: .125rem; }
+.spread_first { margin-top: 1.125rem; }
+
+/* 頭文字の高さは、置いた段落の行の高さ2行分 */
+@property --plh { syntax: "<length>"; inherits: true; initial-value: 32px; }
+.has-dc { --plh: 1lh; }
+.publish .dropcap { color: var(--wh); text-shadow: 4px 3px 0 rgba(50, 85, 164, .9), -2px -1px 0 var(--tx); }
+/* ルビ */
+rt { font-size: .375em; font-weight: 700; letter-spacing: .075em; }
+.mv_lead rt, .spread_r p rt { font-size: .5em; }
+/* ルビは語の上に浮かせ、読みが長くても語の幅を変えない */
+ruby { position: relative; display: inline-block; line-height: 1; }
+ruby rt { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; line-height: 1.25; margin-bottom: .125em; }
+
+/* 縦書き見出し：投げる助手と紙束 */
+.flyer { position: absolute; left: 0; top: 0; z-index: 60; pointer-events: none; background-repeat: no-repeat; will-change: transform; }
+[data-throw] .ch.on::before { transform-origin: bottom; animation-name: chCursorV; }
+@keyframes chCursorV { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+[data-throw] .ch.on { animation-name: chInV; }
+@keyframes chInV {
+  0% { opacity: 1; transform: translateY(-.35em); color: transparent; text-shadow: .08em 0 var(--mc), -.08em 0 var(--sc); }
+  45% { color: transparent; text-shadow: .05em .02em var(--mc), -.05em 0 var(--sc); }
+  100% { opacity: 1; transform: none; text-shadow: 0 0 transparent; }
+}
+
+/* 本文に頭文字のないセクションは、見出しの1文字目を頭文字と同じ色と版ずれにする */
+.ch-first { color: var(--mc); }
+.ch-first.on { animation-name: chInFirst; }
+[data-throw] .ch-first.on { animation-name: chInFirst; }
+@keyframes chInFirst {
+  0% { opacity: 1; transform: translateY(.35em); color: transparent; }
+  100% { opacity: 1; transform: none; color: var(--mc); text-shadow: .05em .035em 0 rgba(50, 85, 164, .9), -.02em -.012em 0 var(--tx); }
+}
+.steps .ch-first { --mc: #FF4FB8; }
+.mv_catch { line-height: 1.875; }
+/* ファーストビューの縦書き見出し：黒い文字のまま、全文字にピンクの版ずれの影 */
+.mv_it .ch.on { animation-name: chInMv; }
+@keyframes chInMv {
+  0% { opacity: 1; transform: translateY(-.35em); color: transparent; text-shadow: .08em 0 var(--mc), -.08em 0 var(--sc); }
+  45% { color: transparent; text-shadow: .05em .02em var(--mc), -.05em 0 var(--sc); }
+  100% { opacity: 1; transform: none; text-shadow: .05em .035em 0 rgba(63, 111, 216, .35), -.035em -.02em 0 rgba(255, 72, 176, .35); }
+}
+.h_logo img { display: block; height: 56px; width: auto; }
+@media (max-width: 600px) { .h_logo img { height: 40px; } }
+
+/* 1281〜1600px：左右の余白を詰め、頼み方と手元での管理の絵は縮めて本文の幅に収める */
+@media (min-width: 1281px) { .yours_duo { flex: 0 1 560px; min-width: 0; } }
+.yours_duo { height: auto; }
+.cta_art { flex-shrink: 1; min-width: 0; }
+.cta_art img { min-width: 0; max-width: 100%; height: auto; }
+@media (max-width: 600px) {
+  .btn { padding: 1rem 1.5rem; white-space: nowrap; font-size: .875rem; }
+}
+
+.needs_table th, .needs_table td { padding-right: .5rem; }
+.bubble { word-break: auto-phrase; }
+/* スマホ：1列にし、縦書きは中央に置く */
+@media (max-width: 600px) {
+  .mv { grid-template-columns: 1fr; }
+  .mv_it { justify-self: center; }
+  .mv_lead { margin-top: 0; }
+}
+/* 見出しは文節の切れ目でだけ改行する */
+.phr { display: inline-block; }
+/* 1280px 以下：助手が縦書きの枠の上に立つので、縦書きを少し下げる */
+@media (max-width: 1280px) {
+  .mv_it { margin-top: 6.25svh; }
+}
+/* タブレット：上の紙にはみ出さない大きさにする */
+@media (max-width: 1280px) and (min-width: 601px) {
+  .needs .props img:first-child { height: 72px; }
+  .needs .props img:last-child { height: 200px; }
+}
+/* スマホ：絵は見出しの上の余白に置き、見出しと重ねない */
+@media (max-width: 600px) {
+  .needs .props { bottom: 100%; }
+  .needs .props img:first-child { height: 48px; }
+  .needs .props img:last-child { height: 140px; }
+}

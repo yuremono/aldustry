@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aldustry</title>
+<meta name="description" content="ホームページを作るのも、作り直すのも、更新も公開も、チャットで頼むだけ。あなたの Mac か Windows で動くアプリです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="main.js" defer></script>
+</head>
+<body id="top">
+
+<!-- 大判リソ：画面に固定したキャンバス。data-bg を持つ窓セクションが見えたら切り替える -->
+<canvas class="riso" id="riso" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="header">
+  <a class="h_logo" href="#top"><img src="img/aldustry-logo.svg" alt="Aldustry" width="186" height="56"></a>
+  <nav class="h_nav"><a href="#asks">頼み方</a><a href="#steps">使い方</a><a href="#yours">手元での管理</a><a href="#needs">ご用意いただくもの</a></nav>
+  <a class="btn btn-dark h_btn" href="#download">ダウンロード</a>
+</header>
+
+<main>
+  <!-- 窓：うねり帯 -->
+  <section class="mv win" data-bg="ribbons">
+    <h1 class="mv_it" data-throw data-throw-from=".mv_lead"><span>話してつくる</span><span>話してなおす</span></h1>
+    <div class="mv_lead">
+      <p class="mv_catch" data-chars>ホームページのことは<br><ruby>Aldustry<rt>アルダストリー</rt></ruby> に頼もう</p>
+      <p>新しく作るのも、作り直すのも、更新も公開も、チャットで頼むだけ。アルダストリーは、Mac でも Windows でも動くアプリです。</p>
+      <div class="btns">
+        <a class="btn btn-pink" href="https://github.com/yuremono/aldustry/releases/latest/download/aldustry-mac.zip">Mac 版をダウンロード</a>
+        <a class="btn btn-dark" href="https://github.com/yuremono/aldustry/releases/latest/download/aldustry-windows.zip">Windows 版をダウンロード</a>
+      </div>
+    </div>
+    <div class="mv_scene">
+      <img class="mv_duo ill" data-idle="sway" src="img/opt/s-mv2-trim.webp" alt="">
+    </div>
+  </section>
+
+  <!-- 紙：紙の地 -->
+  <section class="asks sheet sheet-paper" id="asks">
+    <div class="inner">
+      <h2 data-first data-walk><span class="phr">いつもの言葉で</span><span class="phr">頼めます</span></h2>
+      <div class="asks_body">
+        <ul class="asks_list">
+          <li><p class="bubble b-pink ill" data-idle="bob">教室のサイトを新しく作って</p><span>作る</span></li>
+          <li class="in-1"><p class="bubble b-yellow ill" data-idle="bob">このURLのサイト、きれいに作り直して</p><span>作り直す</span></li>
+          <li class="in-2"><p class="bubble b-blue ill" data-idle="bob">料金表を新しい金額に直して</p><span>更新する</span></li>
+          <li class="in-3"><p class="bubble b-dark ill" data-idle="bob">これでOK、公開して</p><span>公開する</span></li>
+        </ul>
+        <div class="asks_aldus ill" data-idle="sway">
+          <p class="chat chat-aldus asks_reply">かしこまりました<br>お任せください</p>
+          <img src="img/opt/s-asks-trim.webp" alt="">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 紙：青 -->
+  <section class="steps sheet sheet-blue" id="steps">
+    <div class="inner">
+      <h2 data-first data-walk>使い方は3ステップ</h2>
+      <ol class="steps_list">
+        <li><div class="steps_top"><em class="steps_num">01</em><div class="steps_prop ill" data-idle="tilt"><img src="img/opt/p-laptop-trim.webp" alt=""></div></div><p class="steps_ttl">作る</p><p>新しく作るときは、どんなサイトにしたいかを話します。今のサイトがあれば、URL を伝えて「作り直して」と頼めます。文章と写真を読み取り、新しいサイトに作り替えます。</p></li>
+        <li><div class="steps_top"><em class="steps_num">02</em><div class="steps_prop ill" data-idle="tilt"><img src="img/opt/p-quill-trim.webp" alt=""></div></div><p class="steps_ttl">直す</p><p>「営業時間を変えて」「写真を差し替えて」と頼むだけ。直した見た目は、ブラウザですぐに確かめられます。</p></li>
+        <li><div class="steps_top"><em class="steps_num">03</em><div class="steps_prop ill" data-idle="tilt"><img src="img/opt/p-phone-trim.webp" alt=""></div></div><p class="steps_ttl">公開する</p><p>「公開して」と頼むと、ご自身の Cloudflare の無料アカウントからサイトが公開されます。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 窓：道具の重ね刷り -->
+  <section class="trades win" data-bg="tools">
+    <h2 class="trades_it" data-throw><span>業種を問わず</span><span>ホームページを作れます</span></h2>
+    <p class="trades_note has-dc"><span class="dropcap" aria-hidden="true">喫</span><span class="sr">喫</span>茶店も、工務店も、教室も、美容室も。新しく作るときは話した内容から、作り直すときは今のサイトの文章と写真から、その業種に合う形に組み立てます。</p>
+  </section>
+
+  <!-- 紙：ピンク -->
+  <section class="publish sheet sheet-pink">
+    <div class="inner publish_inner">
+      <div class="publish_text">
+        <h2 data-walk>公開もひと言で</h2>
+        <p class="lead has-dc"><span class="dropcap" aria-hidden="true">で</span><span class="sr">で</span>きあがったら「公開して」と頼むだけ。サイトがインターネットに公開され、お客さんはスマホからすぐに見られます。</p>
+      </div>
+      <img class="publish_kids ill" data-idle="bob" src="img/opt/s-kids2-trim.webp" alt="">
+    </div>
+  </section>
+
+  <!-- 紙：紙の地 -->
+  <section class="yours sheet sheet-paper" id="yours">
+    <div class="inner yours_inner">
+      <img class="yours_duo ill" data-idle="sway" src="img/opt/s-duo-trim.webp" alt="">
+      <div class="yours_text">
+        <h2 data-first data-walk><span class="phr">サイトは</span><span class="phr">手元で管理できます</span></h2>
+        <dl class="rows">
+          <div><dt>サイトのファイル</dt><dd>お使いのパソコンに保存されます。前の状態にもいつでも戻せます。</dd></div>
+          <div><dt>AI</dt><dd>ご自身の Claude のプランを使います。アプリがログイン情報を預かることはありません。</dd></div>
+          <div><dt>公開先</dt><dd>ご自身の Cloudflare アカウントに公開します。制作会社に管理を預ける必要はありません。</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 紙：黄 -->
+  <section class="needs sheet sheet-yellow" id="needs">
+    <div class="inner">
+      <div class="head-row">
+        <h2 data-first data-walk>ご用意いただくもの</h2>
+        <div class="props"><img class="ill" data-idle="tilt" src="img/opt/p-books-trim.webp" alt="" width="110" height="96"><img class="ill" data-idle="bob" src="img/opt/n-stand-trim.webp" alt="" width="134" height="280"></div>
+      </div>
+      <table class="needs_table">
+        <thead><tr><th></th><th>Mac</th><th>Windows</th></tr></thead>
+        <tbody>
+          <tr><th>パソコン</th><td>Mac</td><td>Windows 10 / 11</td></tr>
+          <tr><th>Claude</th><td>有料プラン（Pro 以上）</td><td>有料プラン（Pro 以上）</td></tr>
+          <tr><th>ブラウザ</th><td>Google Chrome</td><td>Microsoft Edge / Google Chrome</td></tr>
+          <tr><th>公開先</th><td>Cloudflare の無料アカウント</td><td>Cloudflare の無料アカウント</td></tr>
+          <tr><th>空き容量</th><td>約 2GB</td><td>約 2GB</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 窓：広がる弧 -->
+  <section class="cta win" id="download" data-bg="arcs">
+    <div class="inner cta_inner">
+      <div class="cta_text">
+        <h2 data-walk><span class="phr">今日から</span><span class="phr">はじめられます</span></h2>
+        <p class="lead has-dc"><span class="dropcap" aria-hidden="true">10</span><span class="sr">10</span>分ほどで使い始められます。ダウンロードした zip を開き、同封の手順どおりに進めてください。</p>
+        <div class="btns">
+          <a class="btn btn-white" href="https://github.com/yuremono/aldustry/releases/latest/download/aldustry-mac.zip">Mac 版をダウンロード</a>
+          <a class="btn btn-dark" href="https://github.com/yuremono/aldustry/releases/latest/download/aldustry-windows.zip">Windows 版をダウンロード</a>
+        </div>
+      </div>
+      <div class="cta_art">
+        <img class="ill" data-idle="run" src="img/opt/s-run-trim.webp" alt="" width="380" height="455">
+        <img class="ill" data-idle="run" src="img/opt/n-run-trim.webp" alt="" width="300" height="400">
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 窓：わき上がり。開いた本の見開きで Aldus を紹介し、奥付で終える -->
+<footer class="footer win" id="aldus" data-bg="confetti">
+  <article class="spread">
+    <div class="spread_page spread_l">
+      <img class="spread_img ill" data-idle="sway" src="img/opt/s-portrait-cut.webp" alt="本を読む Aldus Manutius">
+      <p class="spread_cap">アルドゥス・マヌティウス<br><span>1450年ごろ〜1515年　ヴェネツィアの印刷職人</span></p>
+    </div>
+    <div class="spread_page spread_r">
+      <h2 data-walk><ruby>Aldus Manutius<rt>アルドゥス・マヌティウス</rt></ruby> のこと</h2>
+      <p class="spread_first has-dc"><span class="dropcap" aria-hidden="true">ヴ</span><span class="sr">ヴ</span>ェネツィアで、15世紀の終わりにアルドゥスは印刷所を開き、学者の書斎にしかなかったギリシャやローマの古典を、読みたい人の手に届くものにしようとしました。</p>
+      <p>大きく重かった本を、片手で持ち歩ける小さな判にしました。限られた紙に多くの文字を収めるため細身のイタリック体を作らせ、文の区切りにはセミコロンを取り入れました。いまの本の形の多くは、彼の印刷所から始まっています。</p>
+      <p><ruby>Aldustry<rt>アルダストリー</rt></ruby> の名前は、Aldus と、仕事や商いを表す industry を合わせたもの。むずかしい技術をだれもが使える形にした彼のように、どんな仕事の人にも自分のホームページを持ってほしいと考えています。</p>
+      <div class="colophon">
+        <img class="ill" data-idle="sway" src="img/opt/aldus-mark-trim.webp" alt="錨に巻きつくイルカ" width="72" height="82">
+        <div class="colophon_text">
+          <p class="colophon_motto">Festina lente</p>
+          <p class="colophon_note">「ゆっくり急げ」——錨とイルカは、アルドゥスの印刷所の印です</p>
+          <p class="colophon_copy">© 2026 Aldustry<br>Claude は Anthropic の、Cloudflare は Cloudflare, Inc. の商標です。</p>
+        </div>
+      </div>
+    </div>
+  </article>
+</footer>
+
+</body>
+</html>
