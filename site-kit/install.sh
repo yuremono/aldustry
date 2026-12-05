@@ -107,6 +107,8 @@ $(for a in "${START[@]}"; do printf '    <string>%s</string>\n' "$a"; done)
   <key>EnvironmentVariables</key><dict>
     <key>PATH</key><string>$NODE_DIR:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>NEXT_TELEMETRY_DISABLED</key><string>1</string>
+    <key>ALDUSTRY_PORT</key><string>$PORT</string>
+    <key>ALDUSTRY_HOME</key><string>$APP_HOME</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

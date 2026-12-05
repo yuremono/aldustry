@@ -109,6 +109,8 @@ Set sh = CreateObject("WScript.Shell")
 sh.CurrentDirectory = "$AppDir"
 sh.Environment("Process")("Path") = "$NodeDir;$LocalBin;" & sh.Environment("Process")("Path")
 sh.Environment("Process")("NEXT_TELEMETRY_DISABLED") = "1"
+sh.Environment("Process")("ALDUSTRY_PORT") = "$Port"
+sh.Environment("Process")("ALDUSTRY_HOME") = "$AppHome"
 sh.Run "cmd /c """"$Node"" ""$next"" start -H 127.0.0.1 -p $Port >> ""$Logs\studio.log"" 2>&1""", 0, False
 "@ | Set-Content -Path $runner -Encoding Unicode
 $startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Aldustry.vbs'
