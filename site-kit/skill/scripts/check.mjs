@@ -58,15 +58,16 @@ if (flag("--variants")) {
   variants.push({ label: "写真なし", name: "noimg", data: mapStrings(content, (s) => (/\.(jpe?g|png|webp)$/i.test(s) ? "" : s)) });
 }
 
+// broken：壊れているもの。直す。 notice：見た目の判断。知らせるだけで、依頼主の望みならそのまま残す
 const CATS = [
-  ["はみ出し・横スクロール", ["page", "outside", "scrollers"]],
-  ["写真", ["images"]],
-  ["一覧の空き", ["grids"]],
-  ["一覧の写真の大きさ", ["photos"]],
-  ["表の見出しの折り返し", ["labels"]],
-  ["続く表の列の位置", ["tables"]],
-  ["ヘッダーの高さ", ["header"]],
-  ["ナビの行き先と見出し", ["nav"]],
+  ["はみ出し・横スクロール", ["page", "outside", "scrollers"], "broken"],
+  ["写真", ["images"], "broken"],
+  ["ナビの行き先と見出し", ["nav"], "broken"],
+  ["一覧の空き", ["grids"], "notice"],
+  ["一覧の写真の大きさ", ["photos"], "notice"],
+  ["表の見出しの折り返し", ["labels"], "notice"],
+  ["続く表の列の位置", ["tables"], "notice"],
+  ["ヘッダーの高さ", ["header"], "notice"],
 ];
 
 const dirs = {};
@@ -77,7 +78,6 @@ for (const v of variants) {
 
 const server = await startServer(dir, dirs);
 const browser = await startBrowser();
-let failed = false;
 const results = [];
 try {
   for (const v of variants) {
@@ -96,35 +96,19 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 
-const count = (r, keys) => keys.reduce((n, k) => n + r[k].length, 0);
-const mark = (n) => (n === 0 ? "✓" : `✗ ${n}`);
-const details = [];
-
-console.log("## 本番ページの確認\n");
-console.log("| 確認 | 390px | 1440px |\n|---|---|---|");
-const main = results[0].perWidth;
-for (const [label, keys] of CATS) {
-  const a = count(main["390"], keys), b = count(main["1440"], keys);
-  if (a + b) failed = true;
-  console.log(`| ${label} | ${mark(a)} | ${mark(b)} |`);
-  for (const w of ["390", "1440"]) for (const k of keys) for (const m of main[w][k].slice(0, 6)) details.push(`- ${w}px ${label}: ${m}`);
-}
-const facts = factCheck();
-if (facts.length) failed = true;
-console.log(`| 事実（値段・時間・電話）と書き出しの新しさ | ${facts.length ? "✗ " + facts.length : "✓"} | |`);
-for (const f of facts.slice(0, 8)) details.push(`- 事実: ${f}`);
-
-if (results.length > 1) {
-  console.log("\n## 件数などを変えた試験\n");
-  console.log("| 試験 | 390px | 1440px |\n|---|---|---|");
-  for (const { v, perWidth } of results.slice(1)) {
-    const all = CATS.flatMap(([, k]) => k);
-    const a = count(perWidth["390"], all), b = count(perWidth["1440"], all);
-    if (a + b) failed = true;
-    console.log(`| ${v.label} | ${mark(a)} | ${mark(b)} |`);
-    for (const w of ["390", "1440"]) for (const k of all) for (const m of perWidth[w][k].slice(0, 3)) details.push(`- ${v.label} ${w}px: ${m}`);
+const broken = [];
+const notices = [];
+const collect = (label, perWidth, prefix, limit) => {
+  for (const [name, keys, kind] of CATS) for (const w of ["390", "1440"]) for (const k of keys) for (const m of perWidth[w][k].slice(0, limit)) {
+    (kind === "broken" ? broken : notices).push(`- ${prefix}${w}px ${name}: ${m}`);
   }
-}
-if (details.length) console.log("\n## 詳細\n" + details.join("\n"));
-console.log(failed ? "\n結果: ✗ 直す点があります" : "\n結果: ✓ すべて通りました");
-process.exit(failed ? 1 : 0);
+};
+collect("本番", results[0].perWidth, "", 6);
+for (const f of factCheck().slice(0, 8)) broken.push(`- 事実: ${f}`);
+for (const { v, perWidth } of results.slice(1)) collect(v.label, perWidth, `${v.label} `, 3);
+
+console.log("## 直すもの（壊れている）\n");
+console.log(broken.length ? broken.join("\n") : "なし");
+console.log("\n## 気になる点（見た目の判断。依頼主の望みでそうなったなら残す）\n");
+console.log(notices.length ? notices.join("\n") : "なし");
+process.exit(broken.length ? 1 : 0);
