@@ -20,7 +20,7 @@ const BASE_MARKDOWN_COMPONENTS = {
     <em className="italic">{children}</em>
   ),
   code: ({ children }: { children?: React.ReactNode }) => (
-    <code className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[12.5px] text-gray-800">{children}</code>
+    <code className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800">{children}</code>
   ),
   pre: ({ children }: { children?: React.ReactNode }) => (
     <pre className="my-2.5 overflow-x-auto break-words rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs [&_code]:bg-transparent [&_code]:p-0">{children}</pre>
@@ -65,7 +65,7 @@ const PLANNING_MARKDOWN_COMPONENTS = {
     if (hasPlanning) {
       return (
         <p className="mb-2.5 last:mb-0 break-words">
-          <code className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-[12.5px] text-gray-800">
+          <code className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800">
             次の手を考えています…
           </code>
         </p>
@@ -2417,7 +2417,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
   return (
     <div className="flex h-full flex-col">
       {hasError && (
-        <div role="alert" className="mx-4 mt-2 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-800">
+        <div role="alert" className="mx-4 mt-2 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
           <p className="min-w-0 flex-1 break-words">{errorMessage}</p>
           <button
@@ -2445,7 +2445,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
         )}
 
         {!isLoading && messages.length === 0 && (
-          <p className="pt-8 text-center text-[13px] text-gray-400">まだメッセージはありません</p>
+          <p className="pt-8 text-center text-xs text-gray-400">まだメッセージはありません</p>
         )}
 
         {/* Load older messages button */}
@@ -2629,13 +2629,13 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
                         onToggle={onToggleTool}
                       />
                     ) : message.messageType === 'error' ? (
-                      <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] leading-relaxed text-red-800">
+                      <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
                         <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">{shortenPath(messageText)}</p>
                       </div>
                     ) : message.role === 'system' && message.messageType === 'info' ? (
                       // Status notes such as a stopped run or a model switch
-                      <p className="text-[13px] text-gray-500">{messageText}</p>
+                      <p className="text-xs text-gray-500">{messageText}</p>
                     ) : (
                       // Regular agent message - plain text
                       <div className="text-[14px] leading-relaxed text-gray-800">
@@ -2649,7 +2649,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
         })}
 
         {isWaitingForResponse && (
-          <div className="my-4 flex h-7 items-center gap-2 text-[13px] text-gray-500" role="status" aria-live="polite">
+          <div className="my-4 flex h-7 items-center gap-2 text-xs text-gray-500" role="status" aria-live="polite">
             <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-400" />
             考え中
           </div>

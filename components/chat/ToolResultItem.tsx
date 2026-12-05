@@ -63,7 +63,7 @@ const ToolResultItem: React.FC<ToolResultItemProps> = ({
   return (
     <div>
       <div
-        className={`-mx-1.5 flex h-7 min-w-0 items-center gap-2 rounded-md px-1.5 text-[13px] transition-colors ${
+        className={`-mx-1.5 flex h-7 min-w-0 items-center gap-2 rounded-md px-1.5 text-xs transition-colors ${
           hasContent ? 'cursor-pointer hover:bg-gray-100/80' : ''
         }`}
         onClick={handleToggle}

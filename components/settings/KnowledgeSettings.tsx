@@ -130,7 +130,7 @@ export function KnowledgeSettings({ projectId }: KnowledgeSettingsProps) {
                 <span className="text-xs font-semibold text-gray-700">
                   リポジトリの知識ファイルが見つかりました: <code className="font-mono">{knowledgeFile}</code>
                 </span>
-                <span className="text-[11px] text-gray-500">自動で含める</span>
+                <span className="text-xs text-gray-500">自動で含める</span>
               </div>
               <pre className="max-h-40 overflow-y-auto text-xs font-mono text-gray-600 whitespace-pre-wrap">
                 {knowledgeFileContent}

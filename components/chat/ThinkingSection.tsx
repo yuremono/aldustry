@@ -47,7 +47,7 @@ export default function ThinkingSection({
   };
 
   return (
-    <div className="my-2 text-[13px] text-gray-500">
+    <div className="my-2 text-xs text-gray-500">
       {/* Always visible first line */}
       <div
         onClick={() => hasMoreContent && setIsExpanded(!isExpanded)}

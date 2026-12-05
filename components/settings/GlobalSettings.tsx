@@ -582,11 +582,11 @@ export default function GlobalSettings({ isOpen, onClose, initialTab = 'ai-agent
             {activeTab === 'about' && (
               <div className="pt-6 text-center">
                 <Image
-                  src="/Claudable_Icon.png"
+                  src="/aldustry-logo.svg"
                   alt="Aldustry"
-                  width={56}
+                  width={186}
                   height={56}
-                  className="mx-auto mb-3 h-14 w-14 rounded-xl"
+                  className="mx-auto mb-3 h-14 w-auto"
                 />
                 <h3 className="text-lg font-semibold text-gray-900">Aldustry</h3>
                 <p className="mt-1 text-sm text-gray-500">Version {process.env.NEXT_PUBLIC_APP_VERSION}</p>

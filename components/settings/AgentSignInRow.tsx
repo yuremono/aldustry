@@ -121,7 +121,7 @@ export default function AgentSignInRow({
               href={signIn.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#DE7356] hover:text-[#c95940] transition-colors"
+              className="text-brand-600 hover:text-brand-700 transition-colors"
             >
               ログインページを開く
             </a>

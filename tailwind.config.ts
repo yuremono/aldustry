@@ -9,33 +9,44 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Claudable coral, anchored on the logo color #DE7356 (brand-500)
+        // LP のピンク（--mc #FF48B0）を 500 にした段階。文字に使うときは 600 以上
         brand: {
-          50: '#fdf5f2',
-          100: '#fbe9e2',
-          200: '#f6d0c2',
-          300: '#efb09a',
-          400: '#e78f72',
-          500: '#de7356',
-          600: '#c95940',
-          700: '#a84530',
-          800: '#87382a',
-          900: '#6e3025',
+          50: '#fff1f8',
+          100: '#ffe0f0',
+          200: '#ffc2e2',
+          300: '#ff94cb',
+          400: '#ff6abc',
+          500: '#ff48b0',
+          600: '#e02a92',
+          700: '#b81d76',
+          800: '#8f1a5d',
+          900: '#6b164a',
         },
-        // Warm neutral grays that sit naturally next to the coral brand color
+        // LP の紙色（--bc #F2ECE0）と文字色（--tx #1F1F24）の間をつなぐ灰色
         gray: {
-          50: '#fafaf9',
-          100: '#f4f4f2',
-          200: '#e8e7e4',
-          300: '#d6d4d0',
-          400: '#a5a29d',
-          500: '#78756f',
-          600: '#5a5752',
-          700: '#45423e',
-          800: '#2a2825',
-          900: '#1c1b19',
-          950: '#0f0e0d',
+          50: '#f7f3eb',
+          100: '#f2ece0',
+          200: '#e6dfd1',
+          300: '#d3cbbb',
+          400: '#a8a196',
+          500: '#6f6a62',
+          600: '#57534d',
+          700: '#43403c',
+          800: '#2c2a2b',
+          900: '#1f1f24',
+          950: '#121215',
         },
+        // LP の青（--sc）と黄（--ac）
+        ink: { blue: '#3255a4', yellow: '#ffe800' },
+      },
+      fontFamily: {
+        // 和文は LINE Seed JP。読み込めないときは Mac のヒラギノ、Windows の游ゴシック・メイリオ
+        sans: ['"LINE Seed JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Yu Gothic"', 'Meiryo', 'system-ui', 'sans-serif'],
+        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+      },
+      fontSize: {
+        // 文字の下限は 14px（0.875rem）
+        xs: ['0.875rem', { lineHeight: '1.25rem' }],
       },
       boxShadow: {
         composer: '0 1px 2px rgba(28, 27, 25, 0.04), 0 12px 32px -12px rgba(28, 27, 25, 0.14)',

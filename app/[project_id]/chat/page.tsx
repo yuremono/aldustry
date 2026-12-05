@@ -163,7 +163,7 @@ function TreeView({ entries, selectedFile, expandedFolders, folderContents, onTo
               </span>
               
               {/* File/Folder name */}
-              <span className={`truncate text-[13px] leading-[22px] ${
+              <span className={`truncate text-xs leading-[22px] ${
                 selectedFile === fullPath ? 'text-brand-800 ' : 'text-gray-700 '
               }`}>
                 {entry.path.split('/').pop() || entry.path}
@@ -2822,7 +2822,7 @@ const persistProjectPreferences = useCallback(
               title="ホームに戻る"
               aria-label="ホームに戻る"
             >
-              <Image src="/Claudable_Icon.png" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-md" />
+              <Image src="/aldustry-mark.svg" alt="" width={24} height={24} className="h-6 w-6" />
             </button>
             <h1
               className="min-w-0 truncate text-sm font-semibold text-gray-900"
@@ -3041,7 +3041,7 @@ const persistProjectPreferences = useCallback(
                     <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                       <div>
                         <h3 className="text-sm font-semibold text-gray-900">チェックポイント</h3>
-                        <p className="text-[11px] text-gray-500">Auto-saved git checkpoints</p>
+                        <p className="text-xs text-gray-500">Auto-saved git checkpoints</p>
                       </div>
                       <button
                         type="button"
@@ -3068,9 +3068,9 @@ const persistProjectPreferences = useCallback(
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
-                                    <span className="font-mono text-[11px] text-gray-500">{cp.shortSha}</span>
+                                    <span className="font-mono text-xs text-gray-500">{cp.shortSha}</span>
                                     {isCurrent && (
-                                      <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700">
+                                      <span className="rounded bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700">
                                         現在
                                       </span>
                                     )}
@@ -3078,7 +3078,7 @@ const persistProjectPreferences = useCallback(
                                   <p className="mt-0.5 truncate text-xs font-medium text-gray-900" title={cp.message}>
                                     {cp.message}
                                   </p>
-                                  <p className="mt-0.5 text-[11px] text-gray-500">
+                                  <p className="mt-0.5 text-xs text-gray-500">
                                     {new Date(cp.committedAt).toLocaleString()}
                                     {cp.filesChanged.length > 0 ? ` • ${cp.filesChanged.length} file${cp.filesChanged.length > 1 ? 's' : ''}` : ''}
                                   </p>
@@ -3112,13 +3112,13 @@ const persistProjectPreferences = useCallback(
                               {isDiffOpen && (
                                 <div className="mt-2 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
                                   {diffEntry?.loading ? (
-                                    <div className="p-2 text-[11px] text-gray-500">差分を読み込んでいます…</div>
+                                    <div className="p-2 text-xs text-gray-500">差分を読み込んでいます…</div>
                                   ) : diffEntry?.error ? (
-                                    <div className="p-2 text-[11px] text-red-600">{diffEntry.error}</div>
+                                    <div className="p-2 text-xs text-red-600">{diffEntry.error}</div>
                                   ) : !diffEntry?.diff ? (
-                                    <div className="p-2 text-[11px] text-gray-500">テキストの差分はありません。</div>
+                                    <div className="p-2 text-xs text-gray-500">テキストの差分はありません。</div>
                                   ) : (
-                                    <div className="max-h-48 overflow-auto p-2 font-mono text-[11px] leading-relaxed">
+                                    <div className="max-h-48 overflow-auto p-2 font-mono text-xs leading-relaxed">
                                       {diffEntry.diff.split('\n').map((line, lineIdx) => {
                                         const lineClass =
                                           line.startsWith('+') && !line.startsWith('+++')
@@ -3135,7 +3135,7 @@ const persistProjectPreferences = useCallback(
                                         );
                                       })}
                                       {diffEntry.truncated && (
-                                        <div className="mt-1 text-[10px] italic text-gray-500">
+                                        <div className="mt-1 text-xs italic text-gray-500">
                                           差分が長いため一部のみ表示しています。
                                         </div>
                                       )}
@@ -3365,7 +3365,7 @@ const persistProjectPreferences = useCallback(
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <label
-                            className="flex items-center gap-1.5 text-[11px] text-gray-600 cursor-pointer select-none px-2 py-1 rounded-md hover:bg-gray-100"
+                            className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none px-2 py-1 rounded-md hover:bg-gray-100"
                             title="プレビューのエラーを AI に自動で送る（エラーごとに最大 2 回）"
                           >
                             <input
@@ -3425,7 +3425,7 @@ const persistProjectPreferences = useCallback(
                             </button>
                           </div>
                         </div>
-                        <div className="flex-1 overflow-y-auto p-3 font-mono text-[11px] leading-relaxed space-y-0.5">
+                        <div className="flex-1 overflow-y-auto p-3 font-mono text-xs leading-relaxed space-y-0.5">
                           {previewLogs.length === 0 ? (
                             <div className="text-gray-500">まだログはありません。</div>
                           ) : (
@@ -3465,7 +3465,7 @@ const persistProjectPreferences = useCallback(
                           <p className="mt-1 break-words text-sm text-gray-500">{previewError.split('\n')[0]}</p>
                         )}
                         {previewLogs.length > 0 && (
-                          <pre className="mt-4 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 text-left font-mono text-[11px] leading-relaxed text-gray-600">
+                          <pre className="mt-4 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-gray-200 bg-gray-50 p-3 text-left font-mono text-xs leading-relaxed text-gray-600">
                             {previewLogs.slice(-20).join('\n')}
                           </pre>
                         )}
@@ -3554,9 +3554,9 @@ const persistProjectPreferences = useCallback(
                   <div className="flex-1 overflow-y-auto bg-gray-50 custom-scrollbar">
                     {fileSearchQuery.trim() ? (
                       isSearchingFiles ? (
-                        <div className="px-3 py-6 text-center text-[11px] text-gray-500">Searching…</div>
+                        <div className="px-3 py-6 text-center text-xs text-gray-500">Searching…</div>
                       ) : fileSearchMatches.length === 0 ? (
-                        <div className="px-3 py-6 text-center text-[11px] text-gray-500">見つかりませんでした</div>
+                        <div className="px-3 py-6 text-center text-xs text-gray-500">見つかりませんでした</div>
                       ) : (
                         <div className="py-1">
                           {fileSearchMatches.map((match, idx) => (
@@ -3570,7 +3570,7 @@ const persistProjectPreferences = useCallback(
                             >
                               <div className="text-xs font-medium text-gray-800 truncate">{match.path}</div>
                               {match.preview && (
-                                <div className="text-[11px] text-gray-500 font-mono truncate">
+                                <div className="text-xs text-gray-500 font-mono truncate">
                                   {match.lineNumber ? `L${match.lineNumber}: ` : ''}{match.preview}
                                 </div>
                               )}
@@ -3579,7 +3579,7 @@ const persistProjectPreferences = useCallback(
                         </div>
                       )
                     ) : !tree || tree.length === 0 ? (
-                      <div className="px-3 py-8 text-center text-[11px] text-gray-600 select-none">
+                      <div className="px-3 py-8 text-center text-xs text-gray-600 select-none">
                         ファイルがありません
                       </div>
                     ) : (
@@ -3629,7 +3629,7 @@ const persistProjectPreferences = useCallback(
                                 <span className="w-4 h-4 flex items-center justify-center shrink-0">
                                   {getFileIcon(tree.find(e => e.path === tabPath) || { path: tabPath, type: 'file' })}
                                 </span>
-                                <span className="truncate max-w-[160px] text-[13px]">
+                                <span className="truncate max-w-[160px] text-xs">
                                   {fileName}
                                 </span>
                                 {isTabDirty && (
@@ -3653,25 +3653,25 @@ const persistProjectPreferences = useCallback(
 
                         <div className="flex items-center gap-2 shrink-0 py-1">
                           {hasUnsavedChanges && (
-                            <span className="text-[11px] text-amber-600">
+                            <span className="text-xs text-amber-600">
                               • 未保存
                             </span>
                           )}
                           {!hasUnsavedChanges && saveFeedback === 'success' && (
-                            <span className="text-[11px] text-green-600">
+                            <span className="text-xs text-green-600">
                               保存しました
                             </span>
                           )}
                           {saveFeedback === 'error' && (
                             <span
-                              className="text-[11px] text-red-600 truncate max-w-[140px]"
+                              className="text-xs text-red-600 truncate max-w-[140px]"
                               title={saveError ?? '保存に失敗しました'}
                             >
                               保存エラー
                             </span>
                           )}
                           {!hasUnsavedChanges && saveFeedback !== 'success' && isFileUpdating && (
-                            <span className="text-[11px] text-green-600">
+                            <span className="text-xs text-green-600">
                               更新済み
                             </span>
                           )}
@@ -3695,7 +3695,7 @@ const persistProjectPreferences = useCallback(
                             className="bg-gray-50 px-3 py-4 select-none flex-shrink-0 overflow-y-auto overflow-x-hidden custom-scrollbar pointer-events-none"
                             aria-hidden="true"
                           >
-                            <div className="text-[13px] font-mono text-gray-500 leading-[19px]">
+                            <div className="text-xs font-mono text-gray-500 leading-[19px]">
                               {(editedContent || '').split('\n').map((_, index) => (
                                 <div key={index} className="text-right pr-2">
                                   {index + 1}
@@ -3708,7 +3708,7 @@ const persistProjectPreferences = useCallback(
                             <pre
                               ref={highlightRef}
                               aria-hidden="true"
-                              className="absolute inset-0 m-0 p-4 overflow-hidden text-[13px] leading-[19px] font-mono text-gray-800 whitespace-pre pointer-events-none"
+                              className="absolute inset-0 m-0 p-4 overflow-hidden text-xs leading-[19px] font-mono text-gray-800 whitespace-pre pointer-events-none"
                               style={{ fontFamily: "'Fira Code', 'Consolas', 'Monaco', monospace" }}
                             >
                               <code
@@ -3729,7 +3729,7 @@ const persistProjectPreferences = useCallback(
                               autoComplete="off"
                               wrap="off"
                               aria-label="コードエディター"
-                              className="absolute inset-0 w-full h-full resize-none bg-transparent text-transparent caret-gray-800 outline-none font-mono text-[13px] leading-[19px] p-4 whitespace-pre overflow-auto custom-scrollbar"
+                              className="absolute inset-0 w-full h-full resize-none bg-transparent text-transparent caret-gray-800 outline-none font-mono text-xs leading-[19px] p-4 whitespace-pre overflow-auto custom-scrollbar"
                               style={{ fontFamily: "'Fira Code', 'Consolas', 'Monaco', monospace" }}
                             />
                           </div>
@@ -3814,7 +3814,7 @@ const persistProjectPreferences = useCallback(
                                   void openFile(err.file);
                                 }
                               }}
-                              className="w-full text-left px-3 py-1.5 hover:bg-white transition-colors flex items-baseline gap-2 font-mono text-[11px]"
+                              className="w-full text-left px-3 py-1.5 hover:bg-white transition-colors flex items-baseline gap-2 font-mono text-xs"
                             >
                               <span className="text-red-600 shrink-0 font-semibold">{err.code}</span>
                               {err.file && (
@@ -3826,7 +3826,7 @@ const persistProjectPreferences = useCallback(
                             </button>
                           ))
                         ) : (
-                          <pre className="p-3 text-[11px] font-mono text-red-700 whitespace-pre-wrap">
+                          <pre className="p-3 text-xs font-mono text-red-700 whitespace-pre-wrap">
                             {typeCheckResult.rawOutput || '型チェックに失敗しました'}
                           </pre>
                         )}

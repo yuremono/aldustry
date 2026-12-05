@@ -54,11 +54,11 @@ const MODEL_OPTIONS_BY_ASSISTANT = ACTIVE_CLI_MODEL_OPTIONS;
 
 const SIDEBAR_STORAGE_KEY = 'claudable:sidebar-open';
 
-// Warm coral glow rising from the bottom of the home stage
+// 画面の下から LP のピンク・青・黄がうっすら差す
 const HERO_GLOW = [
-  'radial-gradient(70% 60% at 50% 100%, rgba(222, 115, 86, 0.26) 0%, rgba(222, 115, 86, 0.1) 45%, rgba(222, 115, 86, 0) 72%)',
-  'radial-gradient(45% 45% at 15% 100%, rgba(239, 176, 154, 0.3) 0%, rgba(239, 176, 154, 0) 70%)',
-  'radial-gradient(45% 45% at 85% 100%, rgba(246, 208, 194, 0.45) 0%, rgba(246, 208, 194, 0) 70%)',
+  'radial-gradient(70% 60% at 50% 100%, rgba(255, 72, 176, 0.16) 0%, rgba(255, 72, 176, 0.06) 45%, rgba(255, 72, 176, 0) 72%)',
+  'radial-gradient(45% 45% at 15% 100%, rgba(50, 85, 164, 0.14) 0%, rgba(50, 85, 164, 0) 70%)',
+  'radial-gradient(45% 45% at 85% 100%, rgba(255, 232, 0, 0.22) 0%, rgba(255, 232, 0, 0) 70%)',
 ].join(', ');
 
 // 押すと入力欄に例文が入る。依頼主が「」の中を書き換えて送る
@@ -781,8 +781,7 @@ export default function HomePage() {
           <aside className="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-gray-200 bg-gray-50 lg:static lg:z-auto">
             <div className="flex h-14 items-center justify-between pl-4 pr-2">
               <div className="flex items-center gap-2">
-                <Image src="/Claudable_Icon.png" alt="" width={24} height={24} className="h-6 w-6 rounded-md" />
-                <span className="font-display text-[17px] font-extrabold tracking-tight text-gray-900">Aldustry</span>
+                <Image src="/aldustry-logo.svg" alt="Aldustry" width={93} height={28} className="h-7 w-auto" />
               </div>
               <button
                 type="button"
@@ -884,7 +883,7 @@ export default function HomePage() {
                             <Image src={projectIcon} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
                           </span>
                           <span className="min-w-0 flex-1 group-focus-within:pr-20 group-hover:pr-20">
-                            <span className="block truncate text-[13px] font-medium text-gray-800">{project.name}</span>
+                            <span className="block truncate text-xs font-medium text-gray-800">{project.name}</span>
                             <span className="block truncate text-xs text-gray-500">
                               {formatTime(project.lastMessageAt || project.createdAt)} · {projectModel}
                             </span>
@@ -937,7 +936,7 @@ export default function HomePage() {
         </>
       ) : (
         <aside className="flex w-[60px] shrink-0 flex-col items-center gap-1 border-r border-gray-200 bg-gray-50 py-3">
-          <Image src="/Claudable_Icon.png" alt="Aldustry" width={24} height={24} className="mb-2 h-6 w-6 rounded-md" />
+          <Image src="/aldustry-mark.svg" alt="Aldustry" width={28} height={28} className="mb-2 h-7 w-7" />
           <button
             type="button"
             onClick={() => toggleSidebar(true)}
@@ -965,11 +964,8 @@ export default function HomePage() {
           <div className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12">
             <div className="w-full max-w-[720px]">
               <div className="mb-10 text-center">
-                <h1
-                  className="font-display select-none text-6xl font-extrabold text-brand-500 sm:text-[72px] sm:leading-[72px]"
-                  style={{ letterSpacing: '-0.06em' }}
-                >
-                  Aldustry
+                <h1 className="select-none">
+                  <Image src="/aldustry-logo.svg" alt="Aldustry" width={320} height={96} priority className="mx-auto h-16 w-auto sm:h-20" />
                 </h1>
                 <p className="mt-5 text-lg font-light tracking-tight text-gray-600 sm:text-xl">
                   今のサイトの URL を書いて「作り直して」と頼むだけ

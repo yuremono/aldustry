@@ -6,15 +6,15 @@ import { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Aldustry',
-  description: 'Claudable Application',
+  description: 'チャットでホームページを作り直し、更新し、公開するアプリ',
   icons: {
-    icon: '/Claudable_Icon.png',
+    icon: '/aldustry-mark.svg',
   },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="ja" suppressHydrationWarning>
       <head />
       <body className="bg-gray-50 text-gray-900 min-h-screen">
         <AuthProvider>
