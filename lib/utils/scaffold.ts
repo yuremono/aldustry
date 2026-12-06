@@ -1,5 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { createHash } from 'crypto';
 import { ensurePreviewInspectorScript } from '@/lib/utils/preview-inspector';
 
 async function writeFileIfMissing(filePath: string, contents: string) {
@@ -364,7 +365,36 @@ function resolvePort(preferredPort) {
  * プレビューは site-kit/dev.mjs（依存なし）が配信する。
  * 作り方の決まりは aldustry スキルを .claude/skills/ に写して AI に読ませる。
  */
-export async function scaffoldStaticSite(projectPath: string, projectId: string) {
+async function skillStamp(dir: string): Promise<string> {
+  const hash = createHash('sha256');
+  const walk = async (d: string): Promise<void> => {
+    for (const entry of (await fs.readdir(d, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.join(d, entry.name);
+      if (entry.isDirectory()) await walk(p);
+      else { hash.update(path.relative(dir, p)); hash.update(await fs.readFile(p)); }
+    }
+  };
+  await walk(dir);
+  return hash.digest('hex');
+}
+
+// プレビューの起動と依頼の受付が同時に呼ぶので、同じサイトでは1つずつ行う
+const scaffoldQueue = new Map<string, Promise<unknown>>();
+
+/** 返り値：前回の依頼から同梱の aldustry スキルが変わったら true（初回は false） */
+export function scaffoldStaticSite(projectPath: string, projectId: string): Promise<boolean> {
+  const key = path.resolve(projectPath);
+  const run = (scaffoldQueue.get(key) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => scaffoldStaticSiteOnce(projectPath, projectId));
+  scaffoldQueue.set(key, run);
+  void run.finally(() => {
+    if (scaffoldQueue.get(key) === run) scaffoldQueue.delete(key);
+  }).catch(() => undefined);
+  return run;
+}
+
+async function scaffoldStaticSiteOnce(projectPath: string, projectId: string): Promise<boolean> {
   await fs.mkdir(projectPath, { recursive: true });
   const kitDir = path.join(process.cwd(), 'site-kit');
 
@@ -382,7 +412,9 @@ export async function scaffoldStaticSite(projectPath: string, projectId: string)
   // 同梱のスキル（site-kit/skill が正本）。ALDUSTRY_SKILL_DIR で差し替えられる
   const skillSrc = process.env.ALDUSTRY_SKILL_DIR || path.join(kitDir, 'skill');
   const skillDest = path.join(projectPath, '.claude', 'skills', 'aldustry');
+  // 前の版で消したファイルを残さないよう、写す前に消す
   try {
+    await fs.rm(skillDest, { recursive: true, force: true });
     await fs.cp(skillSrc, skillDest, { recursive: true, dereference: true });
   } catch (error) {
     console.warn('[Scaffold] aldustry skill was not copied:', error);
@@ -391,6 +423,7 @@ export async function scaffoldStaticSite(projectPath: string, projectId: string)
   const extraSkills = path.join(kitDir, 'skills');
   for (const name of await fs.readdir(extraSkills).catch(() => [] as string[])) {
     try {
+      await fs.rm(path.join(projectPath, '.claude', 'skills', name), { recursive: true, force: true });
       await fs.cp(path.join(extraSkills, name), path.join(projectPath, '.claude', 'skills', name), { recursive: true, dereference: true });
     } catch (error) {
       console.warn(`[Scaffold] ${name} skill was not copied:`, error);
@@ -402,5 +435,15 @@ export async function scaffoldStaticSite(projectPath: string, projectId: string)
   // スキルとプレビュー用のスクリプトは作業の道具なので、依頼主の版の履歴に入れない
   await writeFileIfMissing(path.join(projectPath, '.gitignore'), 'node_modules/\n.history/\n.claude/\n.site/\n.sankou/\n');
   await ensurePreviewInspectorScript(projectPath);
+
+  const stampFile = path.join(projectPath, '.site', 'skill-stamp');
+  try {
+    const now = await skillStamp(skillDest);
+    const before = await fs.readFile(stampFile, 'utf8').catch(() => '');
+    await fs.writeFile(stampFile, now);
+    return before !== '' && before !== now;
+  } catch {
+    return false;
+  }
 }
 

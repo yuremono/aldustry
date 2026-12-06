@@ -78,6 +78,7 @@ const CATS = [
   ["はみ出し・横スクロール", ["page", "outside", "scrollers"], "broken"],
   ["写真", ["images"], "broken"],
   ["ボタンの文字", ["controls"], "broken"],
+  ["文字の重なり", ["overlaps"], "broken"],
   ["ナビの行き先と見出し", ["nav"], "broken"],
   ["一覧の空き", ["grids"], "notice"],
   ["一覧の写真の大きさ", ["photos"], "notice"],
@@ -125,6 +126,14 @@ const collect = (label, perWidth, prefix, limit) => {
 };
 collect("本番", results[0].perWidth, "", 6);
 for (const f of factCheck().slice(0, 8)) broken.push(`- 事実: ${f}`);
+// 使う写真ごとに、DESIGN.md に写っているものの記録があるか
+{
+  let design = "";
+  try { design = readFileSync(join(dir, "DESIGN.md"), "utf8"); } catch {}
+  const lines = design.split("\n");
+  const used = [...new Set(strings(content).filter((v) => !/^(?:https?:|data:|\/\/)/.test(v) && /\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(v)))];
+  for (const img of used) if (!lines.some((l) => l.includes(img.split("/").pop()) && l.includes("写っている"))) broken.push(`- 写真の記録: ${img} の「写っているもの」が DESIGN.md にない（素材を選ぶの「写真の記録」）`);
+}
 for (const { v, perWidth } of results.slice(1)) collect(v.label, perWidth, `${v.label} `, 3);
 
 console.log("## 直すもの（壊れている）\n");

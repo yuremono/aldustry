@@ -14,6 +14,7 @@ import { streamManager } from '@/lib/services/stream';
 import { createMessage } from '@/lib/services/message';
 import { getProjectById } from '@/lib/services/project';
 import { getDefaultModelForCli } from '@/lib/constants/cliModels';
+import { explainAgentError, STOPPED_MESSAGE } from './agent-error';
 import { CODEX_DEFAULT_MODEL, getCodexModelDisplayName, normalizeCodexModelId } from '@/lib/constants/codexModels';
 import type { ReasoningEffort } from '@/lib/constants/reasoningEffort';
 import {
@@ -497,6 +498,7 @@ export function buildCodexArgs(
   prompt: string,
   model: string,
   reasoningEffort?: ReasoningEffort,
+  resumeThreadId?: string,
 ): string[] {
   const codexConfigArgs = [
     '-c',
@@ -516,6 +518,22 @@ export function buildCodexArgs(
     '-c',
     `instructions=${JSON.stringify(AUTO_INSTRUCTIONS)}`,
   ];
+
+  // 同じサイトの前回の会話を続ける。resume には --cd と --color がないので、作業フォルダは起動時の cwd で決まる
+  if (resumeThreadId) {
+    return [
+      'exec',
+      'resume',
+      '--json',
+      '--skip-git-repo-check',
+      '--dangerously-bypass-approvals-and-sandbox',
+      ...codexConfigArgs,
+      ...(reasoningEffort ? ['-c', `model_reasoning_effort=${reasoningEffort}`] : []),
+      '--model', model,
+      resumeThreadId,
+      prompt,
+    ];
+  }
 
   return [
     'exec',
@@ -587,7 +605,14 @@ async function executeCodex(
   const promptBase = instruction.trim();
   const promptWithContext = await appendProjectContext(promptBase, repoPath);
 
-  const codexArgs = buildCodexArgs(repoPath, promptWithContext, normalizedModel, reasoningEffort);
+  // 会話の番号は版の履歴に入らない .site/ に置く
+  const threadFile = path.join(repoPath, '.site', 'codex-thread');
+  const resumeThreadId = isInitialPrompt
+    ? undefined
+    : (await fs.readFile(threadFile, 'utf8').catch(() => '')).trim() || undefined;
+  // 指定がなければ、既定の Luna は xhigh、ほかはモデルの既定の強さ
+  const effort = reasoningEffort ?? (normalizedModel === CODEX_DEFAULT_MODEL ? 'xhigh' : undefined);
+  const codexArgs = buildCodexArgs(repoPath, promptWithContext, normalizedModel, effort, resumeThreadId);
 
   console.log('[CodexService] Spawning Codex CLI', {
     projectId,
@@ -595,6 +620,7 @@ async function executeCodex(
     model: normalizedModel,
     reasoningEffort,
     requestId,
+    resumeThreadId,
   });
 
   const child = spawn(CODEX_EXECUTABLE, codexArgs, {
@@ -630,6 +656,21 @@ async function executeCodex(
       console.error('[CodexService][stderr]', text);
     }
   });
+
+  // 10分間なにも出さないときは止め、依頼主に知らせる（通信が途切れたまま待ち続けるのを防ぐ）
+  const IDLE_LIMIT_MS = Number(process.env.ALDUSTRY_CODEX_IDLE_MS) || 10 * 60 * 1000;
+  let lastActivity = Date.now();
+  let idleStopped = false;
+  child.stdout?.on('data', () => { lastActivity = Date.now(); });
+  child.stderr?.on('data', () => { lastActivity = Date.now(); });
+  const idleTimer = setInterval(() => {
+    if (Date.now() - lastActivity > IDLE_LIMIT_MS) {
+      idleStopped = true;
+      clearInterval(idleTimer);
+      try { child.kill('SIGTERM'); } catch { /* ignore */ }
+    }
+  }, 30 * 1000);
+  void exited.then(() => clearInterval(idleTimer));
 
   const rl = readline.createInterface({ input: child.stdout });
   // The running row and its result share one message id so the result replaces the row
@@ -996,6 +1037,18 @@ async function executeCodex(
             pickFirstString((event as { message?: string }).message) ??
             lastErrorMessage;
           break;
+        case 'thread.started': {
+          const threadId = pickFirstString((event as { thread_id?: unknown }).thread_id);
+          if (threadId) {
+            await fs.mkdir(path.dirname(threadFile), { recursive: true });
+            await fs.writeFile(threadFile, threadId).catch((error) => console.warn('[CodexService] Failed to save thread id:', error));
+          }
+          break;
+        }
+        case 'turn.failed':
+          lastErrorMessage =
+            pickFirstString((event as { error?: { message?: unknown } }).error?.message) ?? lastErrorMessage;
+          break;
         case 'turn.completed':
           // The exit code decides the result once the process has ended
           break;
@@ -1015,6 +1068,23 @@ async function executeCodex(
       if (requestId) {
         await markUserRequestAsCompleted(requestId);
       }
+      await persistMessage(projectId, { role: 'assistant', messageType: 'chat', content: STOPPED_MESSAGE }, requestId);
+      return;
+    }
+
+    if (idleStopped) {
+      const raw = lastErrorMessage ?? stderrBuffer.slice(-1).join('') ?? '';
+      if (requestId) await markUserRequestAsFailed(requestId, 'no output for 10 minutes');
+      publishStatus(projectId, 'completed', requestId, 'Codex stopped after 10 minutes without output');
+      await persistMessage(
+        projectId,
+        {
+          role: 'assistant',
+          messageType: 'chat',
+          content: `ChatGPT（Codex）から10分間返事がなかったため、作業を止めました。インターネットの接続を確かめてから、同じ依頼をもう一度送ってください。${raw ? `\n\nChatGPT（Codex）からの知らせ：${raw}` : ''}`,
+        },
+        requestId,
+      );
       return;
     }
 
@@ -1028,11 +1098,20 @@ async function executeCodex(
 
     // codex exec exits with 1 after a failed turn and with 0 after a completed one, even when a retry printed an error
     if (code !== 0) {
+      if (resumeThreadId) await fs.rm(threadFile, { force: true }).catch(() => undefined);
       const detail = signal ? `signal ${signal}` : `exit code ${code}`;
       publishStatus(projectId, 'completed', requestId, 'Codex execution ended with errors');
+      const raw = lastErrorMessage ?? `Codex process terminated (${detail})`;
       if (requestId) {
-        await markUserRequestAsFailed(requestId, lastErrorMessage ?? `Codex process terminated (${detail})`);
+        await markUserRequestAsFailed(requestId, raw);
       }
+      // 返事が来ないまま終わらないよう、依頼主が次にすることをチャットに残す
+      await flushAssistantMessage(true);
+      await persistMessage(
+        projectId,
+        { role: 'assistant', messageType: 'chat', content: explainAgentError('codex', raw) },
+        requestId,
+      );
       return;
     }
 
@@ -1055,6 +1134,7 @@ async function executeCodex(
       if (requestId) {
         await markUserRequestAsCompleted(requestId);
       }
+      await persistMessage(projectId, { role: 'assistant', messageType: 'chat', content: STOPPED_MESSAGE }, requestId);
       return;
     }
     const message =

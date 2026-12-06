@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { getReasoningEffortsForModel, normalizeModelId } from '@/lib/constants/cliModels';
-import { CLAUDE_DEFAULT_MODEL } from '@/lib/constants/claudeModels';
+import { CODEX_DEFAULT_MODEL } from '@/lib/constants/codexModels';
 import type { ReasoningEffort } from '@/lib/constants/reasoningEffort';
 
 const STORAGE_KEY = 'claudable:reasoning-effort';
@@ -28,7 +28,8 @@ export function useReasoningEffort(cli: string, model: string) {
   const levels = getReasoningEffortsForModel(cli, model);
   const modelId = normalizeModelId(cli, model);
   const key = `${cli}:${modelId}`;
-  const initialEffort = cli === 'claude' && modelId === CLAUDE_DEFAULT_MODEL ? 'xhigh' : 'medium';
+  // 既定の Codex（Luna）は xhigh、それ以外は medium
+  const initialEffort = cli === 'codex' && modelId === CODEX_DEFAULT_MODEL ? 'xhigh' : 'medium';
   const effort = levels.find(level => level === storedEfforts[key])
     ?? (levels.includes(initialEffort) ? initialEffort : levels[0]);
 

@@ -11,6 +11,7 @@ import { streamManager } from '../stream';
 import { serializeMessage, createRealtimeMessage } from '@/lib/serializers/chat';
 import { updateProject, getProjectById } from '../project';
 import { createMessage } from '../message';
+import { explainAgentError, STOPPED_MESSAGE } from './agent-error';
 import { CLAUDE_DEFAULT_MODEL, normalizeClaudeModelId, getClaudeModelDisplayName } from '@/lib/constants/claudeModels';
 import type { ReasoningEffort } from '@/lib/constants/reasoningEffort';
 import path from 'path';
@@ -607,8 +608,8 @@ export async function executeClaude(
   const configuredEffort =
     toClaudeEffort(executionOptions?.reasoningEffort) ??
     toClaudeEffort(process.env.CLAUDE_CODE_EFFORT?.trim().toLowerCase()) ??
-    // 指定がなければ xhigh（既定のモデルは Haiku 5.5）
-    toClaudeEffort('xhigh');
+    // 指定がなければ medium（既定のモデルは Sonnet 5.5）
+    toClaudeEffort('medium');
   console.log(`[ClaudeService] Effort: ${configuredEffort ?? 'model default'}`);
 
   const abortController = new AbortController();
@@ -1100,6 +1101,12 @@ export async function executeClaude(
           content = parts.join('\n');
         }
 
+        // ログイン切れ・利用枠の上限などは、依頼主が次にすることを日本語で添える
+        const assistantError = (message as { error?: string }).error;
+        if (assistantError && content) {
+          content = explainAgentError('claude', content, assistantError);
+        }
+
         console.log('[ClaudeService] Assistant message:', content.substring(0, 100));
 
         // Save message to DB
@@ -1147,7 +1154,7 @@ export async function executeClaude(
         projectId,
         role: 'system',
         messageType: 'info',
-        content: 'Generation stopped by user.',
+        content: STOPPED_MESSAGE,
         cliSource: 'claude',
         requestId,
       }).catch(() => null);
@@ -1186,7 +1193,7 @@ export async function executeClaude(
         projectId,
         role: 'system',
         messageType: 'info',
-        content: 'Generation stopped by user.',
+        content: STOPPED_MESSAGE,
         cliSource: 'claude',
         requestId,
       }).catch(() => null);
@@ -1246,6 +1253,7 @@ export async function executeClaude(
       }
     }
 
+    errorMessage = explainAgentError('claude', errorMessage);
     await safeMarkFailed(errorMessage);
     publishStatus('error', errorMessage);
 

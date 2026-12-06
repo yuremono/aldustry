@@ -28,7 +28,7 @@
   const srOnly = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const r = p.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1) return true; } return false; };
   const all = [...document.body.querySelectorAll("*")].filter((el) => !["SCRIPT", "STYLE", "NOSCRIPT", "SOURCE"].includes(el.tagName) && visible(el));
 
-  const out = { shownPhotos: [], vw, page: [], outside: [], scrollers: [], images: [], grids: [], photos: [], tables: [], labels: [], header: [], nav: [], controls: [] };
+  const out = { shownPhotos: [], vw, page: [], outside: [], scrollers: [], images: [], grids: [], photos: [], tables: [], labels: [], header: [], nav: [], controls: [], overlaps: [] };
 
   if (document.documentElement.scrollWidth > vw + 1) out.page.push(`ページ幅 ${document.documentElement.scrollWidth}px > 画面 ${vw}px`);
 
@@ -156,6 +156,38 @@
     if (a.length < 2 || a.length !== b.length || tbls[i - 1].getBoundingClientRect().width !== tbls[i].getBoundingClientRect().width) continue;
     const d = Math.max(...a.map((x, k) => Math.abs(x - b[k])));
     if (d > 4) out.tables.push(`table ${i}・${i + 1} 番目の列の位置が ${d}px ずれている`);
+  }
+
+  // 文字どうしの重なり。背景のない固定表示の文字は、同じ横の範囲をスクロールで通る本文と必ず重なる
+  {
+    const opaque = (el) => { const c = getComputedStyle(el).backgroundColor; return c !== "transparent" && !/rgba\(.*,\s*0\)$/.test(c); };
+    const fixedRoot = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === "fixed" || ps === "sticky") return p; } return null; };
+    const covered = (el, root) => { for (let p = el; p && p !== root.parentElement; p = p.parentElement) if (opaque(p)) return true; return false; };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.textContent.trim() && n.parentElement && visible(n.parentElement) && !srOnly(n.parentElement) && !["SCRIPT", "STYLE", "NOSCRIPT"].includes(n.parentElement.tagName) ? 1 : 2 });
+    window.scrollTo(0, 0); await wait(50);
+    const fixed = [], flow = [];
+    for (let n; (n = walker.nextNode()); ) {
+      const range = document.createRange(); range.selectNodeContents(n);
+      const fr = fixedRoot(n.parentElement);
+      const label = n.textContent.trim().slice(0, 16);
+      for (const r of range.getClientRects()) {
+        if (r.width <= 1 || r.height <= 1) continue;
+        if (fr) { if (getComputedStyle(fr).position === "fixed" && !covered(n.parentElement, fr)) fixed.push({ label, left: r.left, right: r.right }); }
+        else flow.push({ n, label, left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY });
+      }
+    }
+    const cross = (A, B) => Math.min(A.right, B.right) - Math.max(A.left, B.left) >= 4;
+    for (const f of fixed) {
+      const hit = [...new Set(flow.filter((t) => cross(f, t) && t.label !== f.label).map((t) => t.label))];
+      if (hit.length) out.overlaps.push(`固定表示の「${f.label}」に、スクロールすると「${hit[0]}」など${hit.length}か所の文字が重なる（背景を付けるか、本文と横の位置を分ける）`);
+    }
+    const seen = new Set();
+    for (let i = 0; i < flow.length; i++) for (let j = i + 1; j < flow.length; j++) {
+      const A = flow[i], B = flow[j];
+      if (A.n === B.n || !cross(A, B) || Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top) < 0.4 * Math.min(A.bottom - A.top, B.bottom - B.top)) continue;
+      const key = A.label + "|" + B.label; if (seen.has(key)) continue; seen.add(key);
+      out.overlaps.push(`「${A.label}」と「${B.label}」の文字が重なる`);
+    }
   }
 
   // 同じ写真を2か所で使わない

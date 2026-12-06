@@ -433,17 +433,20 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       console.warn('[API] Preview auto-start check failed (will continue):', error);
     }
 
+    let skillUpdated = false;
     try {
-      await scaffoldStaticSite(projectPath, project_id);
+      skillUpdated = await scaffoldStaticSite(projectPath, project_id);
     } catch (error) {
       console.warn('[API] Failed to prepare site scaffold (will continue):', error);
     }
 
-    let agentInstruction = finalInstruction;
+    let agentInstruction = skillUpdated
+      ? `（aldustry スキルが前回の依頼から更新されました。.claude/skills/aldustry/SKILL.md と、この依頼に関係する guides/ を読み直してから進めてください。）\n\n${finalInstruction}`
+      : finalInstruction;
     try {
       const knowledge = await getProjectKnowledge(project_id);
       if (knowledge.combinedPromptContext) {
-        agentInstruction = `${knowledge.combinedPromptContext}\n\n${finalInstruction}`;
+        agentInstruction = `${knowledge.combinedPromptContext}\n\n${agentInstruction}`;
       }
     } catch (error) {
       console.warn('[API] Failed to load project knowledge (continuing without it):', error);

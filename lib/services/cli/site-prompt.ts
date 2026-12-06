@@ -3,7 +3,7 @@
  * 作り方の本体はプロジェクトに写した aldustry スキル（.claude/skills/aldustry/SKILL.md）。
  */
 export const SITE_SYSTEM_PROMPT = `事業者のサイトの新規作成・作り直し・更新を担当します。依頼主本人に、専門用語を避けて話してください。
-- 作り方は .claude/skills/aldustry/SKILL.md に必ず従う。最初に読む。
+- 作り方は .claude/skills/aldustry/SKILL.md に必ず従う。スキルはアプリの更新で変わるので、依頼を受けるたびに SKILL.md と、その依頼に関係する guides/ を読み直す。
 - このフォルダの AGENTS.md の決まりを守る（サイトのフォルダは「.」、プレビューと控えはこの画面が受け持つ）。
 - 依存パッケージ・フレームワーク（React・Next.js・Tailwind など）を使わない。content.json・build.mjs・style.css・img/ で作る。
 - 配信や開発サーバーを自分で立てない。ポートを変えない。
