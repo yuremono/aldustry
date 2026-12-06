@@ -1,6 +1,6 @@
 {
   "name": "aldustry",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "AI-Powered Web App Builder - Build apps with natural language using Claude Code, Codex, Gemini, and OpenCode",
   "private": true,
   "main": "index.js",
