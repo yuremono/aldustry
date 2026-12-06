@@ -19,8 +19,11 @@ jobs:
         run: |
           node scripts/build-package.mjs dist
           cp dist/aldustry-mac/app.tar.gz dist/app.tar.gz
-          cd dist && for n in aldustry-mac aldustry-windows; do zip -qry "$n.zip" "$n"; done
+          cd dist && for n in aldustry-mac aldustry-windows; do
+            zip -qry "$n-$GITHUB_REF_NAME.zip" "$n"
+            cp "$n-$GITHUB_REF_NAME.zip" "$n.zip"
+          done
       - name: Releases に出す
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/app.tar.gz dist/aldustry-mac.zip dist/aldustry-windows.zip --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/app.tar.gz dist/*.zip --title "$GITHUB_REF_NAME" --generate-notes
