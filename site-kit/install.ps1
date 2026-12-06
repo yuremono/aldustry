@@ -4,17 +4,34 @@
 # 試験用の指定（環境変数）:
 #   TARBALL_PATH=<app.tar.gz>  アプリ本体の場所（必須）
 #   NO_AUTOSTART=1             サインインしたときに自動で起動する設定を入れない
-#   SKIP_CLAUDE=1              Claude Code をインストールしない
+#   AGENT=claude|codex         使う AI を選ぶ（指定がなければ前回の選択、それも無ければ聞く）
+#   SKIP_CLAUDE=1              AI エージェントをインストールしない
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $AppHome = if ($env:ALDUSTRY_HOME) { $env:ALDUSTRY_HOME } else { Join-Path $env:USERPROFILE '.aldustry' }
-$Port = if ($env:ALDUSTRY_PORT) { $env:ALDUSTRY_PORT } else { '3456' }
+$Port = $env:ALDUSTRY_PORT
 $Logs = Join-Path $AppHome 'logs'
 New-Item -ItemType Directory -Force -Path $Logs | Out-Null
 
+
 function Say($m) { Write-Host "`n▶ $m" }
 function Fail($m) { Write-Host "`n✗ $m" -ForegroundColor Red; exit 1 }
+
+# 画面の番号。前に決めた番号を使い続ける。初めてなら 3456 から空いている番号を探す
+# （同じ PC のほかの利用者の Aldustry が 3456 を使っていることがある）
+$PortFile = Join-Path $AppHome 'port'
+if (-not $Port -and (Test-Path $PortFile)) { $Port = (Get-Content $PortFile -Raw).Trim() }
+if (-not $Port -and (Test-Path (Join-Path $AppHome 'app'))) { $Port = '3456' }
+if (-not $Port) {
+  foreach ($p in 3456..3475) {
+    $client = New-Object System.Net.Sockets.TcpClient
+    try { $client.Connect('127.0.0.1', $p); $inUse = $true } catch { $inUse = $false } finally { $client.Close() }
+    if (-not $inUse) { $Port = "$p"; break }
+  }
+  if (-not $Port) { Fail '画面に使える番号（3456〜3475）が空いていません。' }
+}
+Set-Content -Path $PortFile -Value $Port -Encoding ascii
 
 # 1. node（20 以上）
 Say 'node を確かめています'
@@ -53,17 +70,50 @@ $browsers = foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $en
 $browser = $browsers | Where-Object { Test-Path $_ } | Select-Object -First 1
 if ($browser) { Write-Host "  $browser" } else { Write-Host '  Chrome か Edge が見つかりません。サイトの確認に使うので、https://www.google.com/chrome/ からインストールしてください。' }
 
-# 3. Claude Code（公式のインストール方法）
+# 3. AI エージェント（Claude Code か Codex。どちらも公式のインストール方法）
+# 選んだ AI は覚えておき、更新のときは聞き直さない
+$AgentFile = Join-Path $AppHome 'agent'
+$Agent = $env:AGENT
+if (-not $Agent -and (Test-Path $AgentFile)) { $Agent = (Get-Content $AgentFile -Raw).Trim() }
+if (-not $Agent) {
+  if (-not [Console]::IsInputRedirected) {
+    Write-Host "`n使う AI を選んでください。`n  1) Claude（Claude の Pro 以上のプラン）`n  2) ChatGPT（ChatGPT の Plus 以上のプラン）"
+    $answer = Read-Host '番号を入れて Enter'
+    $Agent = if ($answer -eq '2') { 'codex' } else { 'claude' }
+  } else { $Agent = 'claude' }
+}
+if ($Agent -notin @('claude', 'codex')) { Fail 'AGENT は claude か codex を指定してください。' }
+Set-Content -Path $AgentFile -Value $Agent -Encoding ascii
+# ターミナルで claude・codex と打てるようにする（Codex は node で動くので node の場所も足す）
+function Add-UserPath($dir) {
+  $p = [Environment]::GetEnvironmentVariable('Path', 'User')
+  if (-not (($p -split ';') -contains $dir)) { [Environment]::SetEnvironmentVariable('Path', (@($dir, $p) | Where-Object { $_ }) -join ';', 'User') }
+}
 if (-not $env:SKIP_CLAUDE) {
-  Say 'Claude Code を確かめています'
-  $claude = Join-Path $LocalBin 'claude.exe'
-  if (-not (Test-Path $claude) -and -not (Get-Command claude -ErrorAction SilentlyContinue)) {
-    Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
+  if ($Agent -eq 'codex') {
+    Say 'Codex を確かめています'
+    if (-not (Get-Command codex -ErrorAction SilentlyContinue)) {
+      $ErrorActionPreference = 'Continue'
+      & (Join-Path $NodeDir 'npm.cmd') install -g --prefix $LocalBin '@openai/codex' --no-audit --no-fund --loglevel=error *>> (Join-Path $Logs 'install.log')
+      $ErrorActionPreference = 'Stop'
+    }
+    if (-not (Get-Command codex -ErrorAction SilentlyContinue)) { Fail "Codex をインストールできませんでした（$Logs\install.log）。" }
+    Add-UserPath $LocalBin
+    Add-UserPath $NodeDir
+    $ErrorActionPreference = 'Continue'
+    Write-Host "  $(& codex --version 2>$null | Select-Object -First 1)"
+    $ErrorActionPreference = 'Stop'
+  } else {
+    Say 'Claude Code を確かめています'
+    $claude = Join-Path $LocalBin 'claude.exe'
+    if (-not (Test-Path $claude) -and -not (Get-Command claude -ErrorAction SilentlyContinue)) {
+      Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression
+    }
+    if (-not (Test-Path $claude) -and -not (Get-Command claude -ErrorAction SilentlyContinue)) { Fail 'Claude Code をインストールできませんでした。' }
+    $ErrorActionPreference = 'Continue'
+    Write-Host "  $(& claude --version 2>$null | Select-Object -First 1)"
+    $ErrorActionPreference = 'Stop'
   }
-  if (-not (Test-Path $claude) -and -not (Get-Command claude -ErrorAction SilentlyContinue)) { Fail 'Claude Code をインストールできませんでした。' }
-  $ErrorActionPreference = 'Continue'
-  Write-Host "  $(& claude --version 2>$null | Select-Object -First 1)"
-  $ErrorActionPreference = 'Stop'
 }
 
 # 4. アプリ本体
@@ -126,5 +176,8 @@ foreach ($i in 1..90) {
   try { Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$Port" -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep 1 }
 }
 if (-not $ok) { Fail "画面が起動しませんでした（$Logs\studio.log）。" }
+
+# 6. 画面で最初に選ばれている AI を、選んだ AI にする
+try { Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:$Port/api/settings/global" -ContentType 'application/json' -Body (@{ default_cli = $Agent } | ConvertTo-Json) | Out-Null } catch {}
 
 Say "できました。この画面を開いてください： http://127.0.0.1:$Port"

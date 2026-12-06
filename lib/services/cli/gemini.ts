@@ -69,8 +69,7 @@ export const geminiCli: AgentCli = {
     'stream-json',
     // A headless run cannot answer permission prompts
     '--dangerously-skip-permissions',
-    // Without --model, agy uses the model selected for the account
-    ...(model === GEMINI_DEFAULT_MODEL ? [] : ['--model', model]),
+    '--model', model,
     // Without --effort, agy uses the model's default level
     ...(reasoningEffort ? ['--effort', reasoningEffort] : []),
     ...(resumeSessionId ? ['--conversation', resumeSessionId] : []),

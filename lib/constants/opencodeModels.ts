@@ -18,7 +18,7 @@ export const OPENCODE_DEFAULT_MODEL = 'opencode-default';
 export const OPENCODE_MODEL_DEFINITIONS: OpenCodeModelDefinition[] = [
   {
     id: OPENCODE_DEFAULT_MODEL,
-    name: 'OpenCode default',
+    name: 'OpenCode で選んだモデル',
     description: 'Model configured in your OpenCode setup',
   },
   {

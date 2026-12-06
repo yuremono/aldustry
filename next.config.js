@@ -5,6 +5,8 @@ const nextConfig = {
   reactStrictMode: true,
   compress: true,
   poweredByHeader: false,
+  // 開発中に左下に出る Next.js の印を出さない（戻すときはこの行を消す）
+  devIndicators: false,
   productionBrowserSourceMaps: false,
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname),

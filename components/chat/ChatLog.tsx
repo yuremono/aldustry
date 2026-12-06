@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState, useRef, ReactElement, useCallback } from 'react';
+import Spinner from '@/components/ui/Spinner';
 import ReactMarkdown from 'react-markdown';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { AlertCircle, Image as ImageIcon, ImageOff, Loader2, X } from 'lucide-react';
@@ -20,7 +21,7 @@ const BASE_MARKDOWN_COMPONENTS = {
     <em className="italic">{children}</em>
   ),
   code: ({ children }: { children?: React.ReactNode }) => (
-    <code className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800">{children}</code>
+    <code className="rounded-md bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">{children}</code>
   ),
   pre: ({ children }: { children?: React.ReactNode }) => (
     <pre className="my-2.5 overflow-x-auto break-words rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs [&_code]:bg-transparent [&_code]:p-0">{children}</pre>
@@ -65,7 +66,7 @@ const PLANNING_MARKDOWN_COMPONENTS = {
     if (hasPlanning) {
       return (
         <p className="mb-2.5 last:mb-0 break-words">
-          <code className="rounded-md bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800">
+          <code className="rounded-md bg-white px-1.5 py-0.5 font-mono text-xs text-gray-800">
             次の手を考えています…
           </code>
         </p>
@@ -2434,13 +2435,19 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
       <div className="custom-scrollbar flex-1 overflow-y-auto px-4 pb-4 pt-1">
         {isLoading && !hasLoadedOnce && !hasError && (
           // Fades in only when history takes longer than a moment, so quick loads never flash
-          <div className="animate-delayed-fade-in space-y-5 pt-4" aria-hidden="true">
+          <div role="status" className="animate-delayed-fade-in space-y-5 pt-4">
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <Spinner className="h-3.5 w-3.5" />
+              これまでのやりとりを読み込んでいます…
+            </div>
+            <div aria-hidden="true" className="animate-pulse space-y-5">
             <div className="ml-auto h-10 w-3/5 rounded-2xl bg-gray-200/60" />
             <div className="space-y-2">
               <div className="h-3 w-4/5 rounded bg-gray-200/60" />
               <div className="h-3 w-3/5 rounded bg-gray-200/60" />
             </div>
             <div className="ml-auto h-10 w-2/5 rounded-2xl bg-gray-200/60" />
+            </div>
           </div>
         )}
 
@@ -2482,7 +2489,7 @@ export default function ChatLog({ projectId, onSessionStatusChange, onProjectSta
                 {message.role === 'user' ? (
                   // User message - boxed on the right
                   <div className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl rounded-br-md bg-gray-100 px-3.5 py-2.5">
+                    <div className="max-w-[85%] rounded-2xl rounded-br-[4px] bg-white px-3.5 py-2.5">
                       <div className="whitespace-pre-wrap break-words text-[14px] leading-relaxed text-gray-900">
                         {(() => {
                           const cleanedMessage = cleanUserMessage(messageText);

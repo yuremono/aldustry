@@ -18,8 +18,10 @@ import { getReasoningEffortLabel, type ReasoningEffort } from '@/lib/constants/r
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? '';
 
-interface UploadedImage {
+export interface UploadedImage {
   id: string;
+  // サイトがまだ無いとき（ホーム）は送るまで手元に持ち、作ったあとで送る
+  file?: File;
   filename: string;
   path: string;
   url: string;
@@ -70,6 +72,13 @@ interface ChatInputProps {
   isRunning?: boolean;
   selectedElement?: SelectedPreviewElement | null;
   onClearSelectedElement?: () => void;
+  // home：ホームの大きい入力欄。chat：チャット画面の入力欄
+  variant?: 'home' | 'chat';
+  // 外から文を入れるとき（ホームの例文のボタン）に使う
+  value?: string;
+  onValueChange?: (value: string) => void;
+  // 送ったあと、次の画面に移るまでの間
+  busy?: boolean;
 }
 
 export default function ChatInput({
@@ -92,8 +101,18 @@ export default function ChatInput({
   isRunning = false,
   selectedElement = null,
   onClearSelectedElement,
+  variant = 'chat',
+  value,
+  onValueChange,
+  busy = false,
 }: ChatInputProps) {
-  const [message, setMessage] = useState('');
+  const [ownMessage, setOwnMessage] = useState('');
+  const message = value ?? ownMessage;
+  const setMessage = (next: string) => {
+    if (value === undefined) setOwnMessage(next);
+    onValueChange?.(next);
+  };
+  const home = variant === 'home';
   const [uploadedImages, setUploadedImages] = useState<UploadedImage[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -272,8 +291,11 @@ export default function ChatInput({
   // Handle files (for both drag drop and file input)
   const handleFiles = useCallback(async (files: FileList) => {
     if (!projectId) {
-      console.error('No project ID available for image upload');
-      alert('プロジェクトが選ばれていません。先にプロジェクトを選んでください。');
+      const local = Array.from(files as ArrayLike<File>)
+        .filter((file) => file.type.startsWith('image/'))
+        .map((file) => ({ id: crypto.randomUUID(), filename: file.name, path: '', url: URL.createObjectURL(file), file }));
+      setUploadedImages((prev) => [...prev, ...local]);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
@@ -335,8 +357,6 @@ export default function ChatInput({
   // Handle clipboard paste for images
   useEffect(() => {
     const handlePaste = (e: ClipboardEvent) => {
-      if (!projectId) return;
-      
       const items = e.clipboardData?.items;
       if (!items) return;
       
@@ -383,9 +403,7 @@ export default function ChatInput({
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (projectId) {
-      setIsDragOver(true);
-    }
+    setIsDragOver(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -399,21 +417,13 @@ export default function ChatInput({
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (projectId) {
-      e.dataTransfer.dropEffect = 'copy';
-    } else {
-      e.dataTransfer.dropEffect = 'none';
-    }
+    e.dataTransfer.dropEffect = 'copy';
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragOver(false);
-
-    if (!projectId) {
-      return;
-    }
 
     const files = e.dataTransfer.files;
     if (files.length > 0) {
@@ -428,10 +438,10 @@ export default function ChatInput({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className={`relative rounded-2xl border bg-white shadow-sm transition-[border-color,box-shadow] duration-150 ${
+      className={`relative border bg-white shadow-sm ${home ? 'rounded-2xl' : 'rounded-xl'} transition-[border-color,box-shadow] duration-150 ${
         isDragOver
           ? 'border-brand-400 ring-4 ring-brand-500/15'
-          : 'border-gray-200 focus-within:border-gray-300 focus-within:shadow-composer'
+          : 'border-gray-200 focus-within:border-gray-900 focus-within:shadow-[3px_3px_0_theme(colors.ink.blue)]'
       }`}
     >
       {/* Drag & Drop Overlay */}
@@ -498,15 +508,15 @@ export default function ChatInput({
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         onKeyDown={handleKeyDown}
-        className="block min-h-[56px] w-full resize-none bg-transparent px-4 pt-3 text-[15px] leading-6 text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className={`block w-full resize-none bg-transparent text-gray-900 ${home ? 'min-h-[96px] px-5 pt-4 text-base leading-relaxed' : 'min-h-[56px] px-4 pt-3 text-[15px] leading-6'} placeholder:text-gray-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
         id="chatinput"
-        rows={2}
+        rows={home ? 3 : 2}
         placeholder={placeholder}
-        disabled={isUploading || isSubmitting}
+        disabled={isUploading || isSubmitting || busy}
       />
 
       <div className="flex items-center gap-1 px-2 pb-2 pt-1">
-        {projectId && (
+        {(
           <>
             <button
               type="button"
@@ -636,7 +646,7 @@ export default function ChatInput({
               {openMenu === 'effort' && (
                 <div role="menu" className="absolute bottom-full right-0 z-50 mb-2 w-44 rounded-xl border border-gray-200 bg-white p-1 shadow-popover">
                   <p className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-gray-500">強さ</p>
-                  {[undefined, ...reasoningEffortLevels].map((level) => (
+                  {reasoningEffortLevels.map((level) => (
                     <button
                       key={level ?? 'default'}
                       type="button"
@@ -673,11 +683,12 @@ export default function ChatInput({
             <button
               id="chatinput-send-message-button"
               type="submit"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white transition-colors hover:bg-gray-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
-              disabled={disabled || isSubmitting || isUploading || (!message.trim() && uploadedImages.length === 0) || isRunning}
+              className="btn-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white transition-colors hover:bg-gray-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
+              disabled={disabled || busy || isSubmitting || isUploading || (!message.trim() && uploadedImages.length === 0) || isRunning}
               aria-label="送る"
+              aria-busy={busy}
             >
-              <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" strokeWidth={2.5} />}
             </button>
           )}
         </div>

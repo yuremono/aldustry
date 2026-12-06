@@ -26,8 +26,8 @@ export function useReasoningEffort(cli: string, model: string) {
 
   const levels = getReasoningEffortsForModel(cli, model);
   const key = `${cli}:${normalizeModelId(cli, model)}`;
-  // A level saved for a model that no longer offers it falls back to the agent's default
-  const effort = levels.find((level) => level === storedEfforts[key]);
+  // 選んでいない・選んだ強さが使えなくなったモデルは、medium（無ければいちばん弱い強さ）から始める
+  const effort = levels.find((level) => level === storedEfforts[key]) ?? (levels.includes('medium') ? 'medium' : levels[0]);
 
   const setEffort = useCallback(
     (next: ReasoningEffort | undefined) => {

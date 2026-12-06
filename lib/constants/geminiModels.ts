@@ -13,14 +13,10 @@ export interface GeminiModelDefinition {
   reasoningEfforts?: ReasoningEffort[];
 }
 
-export const GEMINI_DEFAULT_MODEL = 'gemini-default';
+// 初めて選ぶときのモデル（どのプランでも使える）
+export const GEMINI_DEFAULT_MODEL = 'gemini-4-hydrogen';
 
 export const GEMINI_MODEL_DEFINITIONS: GeminiModelDefinition[] = [
-  {
-    id: GEMINI_DEFAULT_MODEL,
-    name: 'Gemini default',
-    description: 'Model selected for your account in the Antigravity CLI',
-  },
   {
     id: 'gemini-4-neon',
     name: 'Gemini 4 Neon',

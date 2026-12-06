@@ -592,22 +592,26 @@ export default function GlobalSettings({ isOpen, onClose, initialTab = 'ai-agent
                 <p className="mt-1 text-sm text-gray-500">Version {process.env.NEXT_PUBLIC_APP_VERSION}</p>
                 <div className="mt-5 flex justify-center gap-6">
                   <a
-                    href="https://github.com/anymorph-ai/Claudable"
+                    href="https://aldustry.yuremono.workers.dev"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-brand-600 transition-colors hover:text-brand-700"
+                    className="text-sm text-ink-blue underline-offset-4 hover:underline"
+                  >
+                    公式ページ
+                  </a>
+                  <a
+                    href="https://github.com/yuremono/aldustry"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-ink-blue underline-offset-4 hover:underline"
                   >
                     GitHub
                   </a>
-                  <a
-                    href="https://discord.gg/NJNbafHNQC"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-brand-600 transition-colors hover:text-brand-700"
-                  >
-                    Discord
-                  </a>
                 </div>
+                <p className="mt-6 text-xs text-gray-500">
+                  <a href="https://github.com/anymorph-ai/Claudable" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">Claudable</a>
+                  （MIT License）をもとに作っています
+                </p>
               </div>
             )}
           </div>

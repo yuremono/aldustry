@@ -1,17 +1,18 @@
 #!/bin/bash
 # Aldustryを、この Mac にインストールする。管理者のパスワードは使わない。
 #   インストール先: ~/.aldustry（ALDUSTRY_HOME で変更）
-#   画面:       http://127.0.0.1:3456（ALDUSTRY_PORT で変更）
+#   画面:       http://127.0.0.1:3456（ALDUSTRY_PORT で変更。ほかの利用者が使っていれば空いている番号）
 # 試験用の指定:
 #   SOURCE_DIR=<フォルダ>  手元のフォルダからインストールする（指定がなければ TARBALL_URL から取る）
 #   NO_LAUNCHD=1           自動で起動する設定を入れない
-#   SKIP_CLAUDE=1          Claude Code をインストールしない・ログインしない
+#   AGENT=claude|codex     使う AI を選ぶ（指定がなければ前回の選択、それも無ければ聞く）
+#   SKIP_CLAUDE=1          AI エージェントをインストールしない・ログインしない
 #   NO_OPEN=1              最後にブラウザを開かない
-#   NO_LOGIN=1             Claude のログインをしない（インストールのあとで別に行う）
+#   NO_LOGIN=1             AI のログインをしない（インストールのあとで別に行う）
 set -euo pipefail
 
 APP_HOME="${ALDUSTRY_HOME:-$HOME/.aldustry}"
-PORT="${ALDUSTRY_PORT:-3456}"
+PORT="${ALDUSTRY_PORT:-}"
 TARBALL_URL="${TARBALL_URL:-}"
 LABEL="jp.aldustry.app"
 
@@ -20,6 +21,18 @@ fail() { printf '\n✗ %s\n' "$1" >&2; exit 1; }
 
 [ "$(uname -s)" = "Darwin" ] || fail "このスクリプトは Mac 専用です。"
 mkdir -p "$APP_HOME/logs"
+
+# 画面の番号。前に決めた番号を使い続ける。初めてなら 3456 から空いている番号を探す
+# （同じ Mac のほかの利用者の Aldustry が 3456 を使っていることがある）
+if [ -z "$PORT" ]; then PORT="$(cat "$APP_HOME/port" 2>/dev/null || true)"; fi
+if [ -z "$PORT" ] && [ -d "$APP_HOME/app" ]; then PORT=3456; fi
+if [ -z "$PORT" ]; then
+  for p in $(seq 3456 3475); do
+    if ! nc -z 127.0.0.1 "$p" >/dev/null 2>&1; then PORT="$p"; break; fi
+  done
+  [ -n "$PORT" ] || fail "画面に使える番号（3456〜3475）が空いていません。"
+fi
+echo "$PORT" >"$APP_HOME/port"
 
 # 1. node（20 以上）
 say "node を確かめています"
@@ -52,16 +65,41 @@ for app in "Google Chrome" "Chromium" "Microsoft Edge" "Brave Browser"; do
 done
 if [ -n "$found" ]; then echo "  $found"; else echo "  Chrome が見つかりません。サイトの確認に使うので、https://www.google.com/chrome/ からインストールしてください。"; fi
 
-# 3. Claude Code（公式のインストール方法）
-if [ -z "${SKIP_CLAUDE:-}" ]; then
-  say "Claude Code を確かめています"
-  if ! command -v claude >/dev/null 2>&1; then
-    curl -fsSL https://claude.ai/install.sh | bash
+# 3. AI エージェント（Claude Code か Codex。どちらも公式のインストール方法）
+# 選んだ AI は覚えておき、更新のときは聞き直さない
+AGENT="${AGENT:-$(cat "$APP_HOME/agent" 2>/dev/null || true)}"
+if [ -z "$AGENT" ]; then
+  if [ -t 0 ]; then
+    printf '\n使う AI を選んでください。\n  1) Claude（Claude の Pro 以上のプラン）\n  2) ChatGPT（ChatGPT の Plus 以上のプラン）\n番号を入れて Enter： '
+    read -r answer
+    case "$answer" in 2) AGENT=codex ;; *) AGENT=claude ;; esac
+  else
+    AGENT=claude
   fi
-  command -v claude >/dev/null 2>&1 || fail "Claude Code をインストールできませんでした。"
-  # ターミナルで claude と打てるようにする
-  grep -qs '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >>"$HOME/.zprofile"
-  echo "  $(claude --version 2>/dev/null | head -1)"
+fi
+case "$AGENT" in claude|codex) ;; *) fail "AGENT は claude か codex を指定してください。" ;; esac
+echo "$AGENT" >"$APP_HOME/agent"
+# ターミナルで claude・codex と打てるようにする（Codex は node で動くので node の場所も足す）
+add_path() { grep -qs "$1" "$HOME/.zprofile" || echo "export PATH=\"$1:\$PATH\"" >>"$HOME/.zprofile"; }
+if [ -z "${SKIP_CLAUDE:-}" ]; then
+  if [ "$AGENT" = "codex" ]; then
+    say "Codex を確かめています"
+    if ! command -v codex >/dev/null 2>&1; then
+      npm install -g --prefix "$HOME/.local" @openai/codex --no-audit --no-fund --loglevel=error >>"$APP_HOME/logs/install.log" 2>&1
+    fi
+    command -v codex >/dev/null 2>&1 || fail "Codex をインストールできませんでした（$APP_HOME/logs/install.log）。"
+    add_path "$HOME/.local/bin"
+    add_path "$NODE_DIR"
+    echo "  $(codex --version 2>/dev/null | head -1)"
+  else
+    say "Claude Code を確かめています"
+    if ! command -v claude >/dev/null 2>&1; then
+      curl -fsSL https://claude.ai/install.sh | bash
+    fi
+    command -v claude >/dev/null 2>&1 || fail "Claude Code をインストールできませんでした。"
+    add_path "$HOME/.local/bin"
+    echo "  $(claude --version 2>/dev/null | head -1)"
+  fi
 fi
 
 # 4. アプリ本体
@@ -128,18 +166,26 @@ fi
 for _ in $(seq 1 60); do curl -fs -o /dev/null "http://127.0.0.1:$PORT" && break; sleep 1; done
 curl -fs -o /dev/null "http://127.0.0.1:$PORT" || fail "画面が起動しませんでした（$APP_HOME/logs/studio.log）。"
 
-# 6. Claude Code のログイン（Anthropic の公式の手順）
-if [ -z "${SKIP_CLAUDE:-}" ] && [ -z "${NO_LOGIN:-}" ] && ! claude auth status >/dev/null 2>&1; then
-  say "Claude にログインします。ブラウザが開いたら、画面に従ってログインしてください"
+# 6. 画面で最初に選ばれている AI を、選んだ AI にする
+curl -fs -o /dev/null -X PUT -H 'Content-Type: application/json' -d "{\"default_cli\":\"$AGENT\"}" "http://127.0.0.1:$PORT/api/settings/global" || true
+
+# 7. AI のログイン（Anthropic・OpenAI の公式の手順）
+if [ "$AGENT" = "codex" ]; then
+  NAME="ChatGPT"; LOGIN="$HOME/.local/bin/codex login"; status() { codex login status >/dev/null 2>&1; }
+else
+  NAME="Claude"; LOGIN="$HOME/.local/bin/claude auth login --claudeai"; status() { claude auth status >/dev/null 2>&1; }
+fi
+if [ -z "${SKIP_CLAUDE:-}" ] && [ -z "${NO_LOGIN:-}" ] && ! status; then
+  say "$NAME にログインします。ブラウザが開いたら、画面に従ってログインしてください"
   if [ -t 0 ]; then
-    claude auth login --claudeai || echo "  ログインできませんでした。もう一度このスクリプトを実行してください。"
+    $LOGIN || echo "  ログインできませんでした。もう一度このスクリプトを実行してください。"
   else
     # パイプで実行されたときは、ログイン用のターミナルを開いて終わるまで待つ
-    osascript -e "tell application \"Terminal\" to do script \"$HOME/.local/bin/claude auth login --claudeai; exit\"" >/dev/null
+    osascript -e "tell application \"Terminal\" to do script \"export PATH=$NODE_DIR:\$PATH; $LOGIN; exit\"" >/dev/null
     echo "  開いたターミナルの窓でログインしてください。終わるまで待ちます。"
-    for _ in $(seq 1 300); do claude auth status >/dev/null 2>&1 && break; sleep 2; done
+    for _ in $(seq 1 300); do status && break; sleep 2; done
   fi
-  claude auth status >/dev/null 2>&1 && echo "  Claude にログインしました。" || echo "  ✗ Claude にログインしていません。サイトを作る前に、ターミナルで claude と入力してログインしてください。"
+  if status; then echo "  $NAME にログインしました。"; else echo "  ✗ $NAME にログインしていません。サイトを作る前に、ターミナルで $AGENT と入力してログインしてください。"; fi
 fi
 
 say "できました。この画面を開いてください： http://127.0.0.1:$PORT"

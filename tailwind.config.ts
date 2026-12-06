@@ -24,6 +24,7 @@ const config: Config = {
         },
         // LP の紙色（--bc #F2ECE0）と文字色（--tx #1F1F24）の間をつなぐ灰色
         gray: {
+          25: '#fbf9f4',
           50: '#f7f3eb',
           100: '#f2ece0',
           200: '#e6dfd1',
@@ -42,15 +43,15 @@ const config: Config = {
       fontFamily: {
         // 和文は LINE Seed JP。読み込めないときは Mac のヒラギノ、Windows の游ゴシック・メイリオ
         sans: ['"LINE Seed JP"', '"Hiragino Sans"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic UI"', '"Yu Gothic"', 'Meiryo', 'system-ui', 'sans-serif'],
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['"EB Garamond"', 'Georgia', 'serif'],
       },
       fontSize: {
         // 文字の下限は 14px（0.875rem）
         xs: ['0.875rem', { lineHeight: '1.25rem' }],
       },
       boxShadow: {
-        composer: '0 1px 2px rgba(28, 27, 25, 0.04), 0 12px 32px -12px rgba(28, 27, 25, 0.14)',
-        popover: '0 1px 2px rgba(28, 27, 25, 0.06), 0 12px 28px -8px rgba(28, 27, 25, 0.18)',
+        composer: '0 1px 2px rgba(28, 27, 25, 0.06), 0 4px 8px -4px rgba(28, 27, 25, 0.08)',
+        popover: '0 1px 2px rgba(28, 27, 25, 0.08), 0 6px 12px -6px rgba(28, 27, 25, 0.14)',
       },
       keyframes: {
         'fade-in': {
@@ -60,7 +61,7 @@ const config: Config = {
       },
       animation: {
         // Loading placeholders stay invisible for short waits and fade in only when loading takes longer
-        'delayed-fade-in': 'fade-in 200ms ease-out 800ms both',
+        'delayed-fade-in': 'fade-in 200ms ease-out 250ms both',
       },
     },
   },

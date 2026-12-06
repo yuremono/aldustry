@@ -14,7 +14,7 @@ const REASONING_EFFORT_LABELS: Record<ReasoningEffort, string> = {
   ultra: 'Ultra',
 };
 
-/** Label for a level, or for the agent's own default when no level is chosen */
+/** 強さの表示名。強さの無いモデルでは空 */
 export function getReasoningEffortLabel(effort?: ReasoningEffort): string {
-  return effort ? REASONING_EFFORT_LABELS[effort] : 'Default';
+  return effort ? REASONING_EFFORT_LABELS[effort] : '';
 }

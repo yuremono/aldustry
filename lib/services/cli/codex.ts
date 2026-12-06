@@ -532,8 +532,7 @@ export function buildCodexArgs(
     ...codexConfigArgs,
     // Without model_reasoning_effort, Codex uses the model's default level
     ...(reasoningEffort ? ['-c', `model_reasoning_effort=${reasoningEffort}`] : []),
-    // Without --model, Codex uses the model configured for the signed-in account
-    ...(model === CODEX_DEFAULT_MODEL ? [] : ['--model', model]),
+    '--model', model,
     prompt,
   ];
 }

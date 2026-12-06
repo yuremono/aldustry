@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=LINE+Seed+JP:wght@400;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;1,400&family=LINE+Seed+JP:wght@400;700;800&display=swap');
 @import '../styles/scrollbar.css';
 
 @tailwind base;
@@ -28,12 +28,27 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgba(255, 72, 176, 0.6);
+    outline: 2px solid #3255a4;
     outline-offset: 2px;
   }
 }
 
 @layer utilities {
-  /* 欧文の飾りの書体（LP と同じ Instrument Serif の斜体） */
+  /* 欧文の飾りの書体（LP と同じ EB Garamond の斜体） */
   .font-display { font-family: theme('fontFamily.display'); font-style: italic; }
+}
+
+/* 主なボタン。LP と同じずらした影を小さく付け、押すと沈む */
+@layer components {
+  .btn-press {
+    box-shadow: 2px 2px 0 #3255a4;
+    transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms;
+  }
+  .btn-press:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+  .btn-press:disabled {
+    box-shadow: none;
+  }
 }

@@ -9,18 +9,14 @@ export interface CodexModelDefinition {
   name: string;
   description?: string;
   supportsImages?: boolean;
-  /** Levels from `codex debug models`, none for the account default whose model is unknown */
+  /** Levels from `codex debug models` */
   reasoningEfforts?: ReasoningEffort[];
 }
 
-export const CODEX_DEFAULT_MODEL = 'codex-default';
+// 初めて選ぶときのモデル。試してもらう段階なので、いちばん低コストのモデルにする
+export const CODEX_DEFAULT_MODEL = 'gpt-6-luna';
 
 export const CODEX_MODEL_DEFINITIONS: CodexModelDefinition[] = [
-  {
-    id: CODEX_DEFAULT_MODEL,
-    name: 'Codex default',
-    description: 'Model configured for your Codex CLI account',
-  },
   {
     id: 'gpt-6.2-astra',
     name: 'GPT-6.2 Astra',

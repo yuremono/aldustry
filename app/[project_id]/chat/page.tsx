@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef, useCallback, useMemo, useDeferredValue, type ChangeEvent, type KeyboardEvent, type UIEvent } from 'react';
+import Spinner from '@/components/ui/Spinner';
 import { AnimatePresence } from 'framer-motion';
 import { MotionDiv } from '@/lib/motion';
 import { notFound, useRouter, useSearchParams, useParams } from 'next/navigation';
@@ -52,6 +53,11 @@ const resolvePreviewRoute = (previewBase: string, route: string): string => {
 const CLI_LABELS = ACTIVE_CLI_NAME_MAP;
 
 const CLI_ORDER = ACTIVE_CLI_IDS;
+
+const CHAT_WIDTH_KEY = 'aldustry:chat-width';
+const CHAT_WIDTH_DEFAULT = 30;
+const CHAT_WIDTH_MIN = 20;
+const CHAT_WIDTH_MAX = 60;
 
 const sanitizeCli = (cli?: string | null) => sanitizeActiveCli(cli, DEFAULT_ACTIVE_CLI);
 
@@ -309,6 +315,40 @@ export default function ChatPage() {
   const [isSearchingFiles, setIsSearchingFiles] = useState(false);
   const [uploadedImages, setUploadedImages] = useState<{name: string; url: string; base64?: string; path?: string}[]>([]);
   const [isInitializing, setIsInitializing] = useState(true);
+  // ホームへ戻るのを押したあと、画面が切り替わるまで輪を出す
+  const [leaving, setLeaving] = useState(false);
+  // チャットの幅（画面幅に対する %）。変えた幅は次に開いたときも使う
+  const [chatWidth, setChatWidth] = useState(CHAT_WIDTH_DEFAULT);
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(CHAT_WIDTH_KEY));
+      if (saved) setChatWidth(Math.min(CHAT_WIDTH_MAX, Math.max(CHAT_WIDTH_MIN, saved)));
+    } catch {}
+  }, []);
+  const saveChatWidth = useCallback((next: number) => {
+    const clamped = Math.min(CHAT_WIDTH_MAX, Math.max(CHAT_WIDTH_MIN, next));
+    setChatWidth(clamped);
+    try { localStorage.setItem(CHAT_WIDTH_KEY, String(clamped)); } catch {}
+  }, []);
+  // つまみがポインターを捕まえるので、プレビューの iframe の上を通ってもドラッグが途切れない
+  const startChatResize = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    const move = (ev: PointerEvent) => saveChatWidth((ev.clientX / window.innerWidth) * 100);
+    const up = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
+  }, [saveChatWidth]);
   // Initialize states with default values, will be loaded from localStorage in useEffect
   const [hasInitialPrompt, setHasInitialPrompt] = useState<boolean>(false);
   const [agentWorkComplete, setAgentWorkComplete] = useState<boolean>(false);
@@ -2811,18 +2851,20 @@ const persistProjectPreferences = useCallback(
         
       `}</style>
 
-      <div className="flex h-screen flex-col overflow-hidden bg-gray-50">
+      <div className="flex h-screen flex-col overflow-hidden bg-white">
         {/* Top bar */}
         <header className="flex h-14 shrink-0 items-center">
-          <div style={{ width: '30%' }} className="flex min-w-0 shrink-0 items-center gap-2 pl-3 pr-4">
+          <div style={{ width: `${chatWidth}%` }} className="flex min-w-0 shrink-0 items-center gap-2 pl-3 pr-4">
             <button
               type="button"
-              onClick={() => router.push('/')}
+              onClick={() => { setLeaving(true); router.push('/'); }}
+              disabled={leaving}
+              aria-busy={leaving}
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-gray-200/60"
               title="ホームに戻る"
               aria-label="ホームに戻る"
             >
-              <Image src="/aldustry-mark.svg" alt="" width={24} height={24} className="h-6 w-6" />
+              {leaving ? <Spinner className="h-5 w-5" /> : <Image src="/aldustry-mark.svg" alt="" width={24} height={24} className="h-6 w-6" />}
             </button>
             <h1
               className="min-w-0 truncate text-sm font-semibold text-gray-900"
@@ -2836,11 +2878,11 @@ const persistProjectPreferences = useCallback(
 
           <div className="flex min-w-0 flex-1 items-center gap-2 pr-3">
             {/* Preview / Code switch */}
-            <div className="flex shrink-0 items-center rounded-lg bg-gray-200/60 p-0.5">
+            <div className="flex shrink-0 items-center">
               <button
                 type="button"
                 className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
-                  showPreview ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                  showPreview ? 'text-ink-blue shadow-[inset_0_-2px_0_theme(colors.ink.blue)]' : 'text-gray-500 hover:text-gray-900'
                 }`}
                 onClick={() => setShowPreview(true)}
                 aria-pressed={showPreview}
@@ -2851,7 +2893,7 @@ const persistProjectPreferences = useCallback(
               <button
                 type="button"
                 className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
-                  !showPreview ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                  !showPreview ? 'text-ink-blue shadow-[inset_0_-2px_0_theme(colors.ink.blue)]' : 'text-gray-500 hover:text-gray-900'
                 }`}
                 onClick={() => setShowPreview(false)}
                 aria-pressed={!showPreview}
@@ -2943,7 +2985,7 @@ const persistProjectPreferences = useCallback(
                     type="button"
                     aria-label="パソコン表示"
                     className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                      deviceMode === 'desktop' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                      deviceMode === 'desktop' ? 'text-ink-blue shadow-[inset_0_-2px_0_theme(colors.ink.blue)]' : 'text-gray-500 hover:text-gray-900'
                     }`}
                     onClick={() => setDeviceMode('desktop')}
                     title="パソコン"
@@ -2954,7 +2996,7 @@ const persistProjectPreferences = useCallback(
                     type="button"
                     aria-label="タブレット表示"
                     className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                      deviceMode === 'tablet' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                      deviceMode === 'tablet' ? 'text-ink-blue shadow-[inset_0_-2px_0_theme(colors.ink.blue)]' : 'text-gray-500 hover:text-gray-900'
                     }`}
                     onClick={() => setDeviceMode('tablet')}
                     title="タブレット"
@@ -2965,7 +3007,7 @@ const persistProjectPreferences = useCallback(
                     type="button"
                     aria-label="スマホ表示"
                     className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                      deviceMode === 'mobile' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
+                      deviceMode === 'mobile' ? 'text-ink-blue shadow-[inset_0_-2px_0_theme(colors.ink.blue)]' : 'text-gray-500 hover:text-gray-900'
                     }`}
                     onClick={() => setDeviceMode('mobile')}
                     title="スマホ"
@@ -3176,7 +3218,7 @@ const persistProjectPreferences = useCallback(
               {showPreview && previewUrl && (
                 <button
                   type="button"
-                  className="ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-gray-900 px-3 text-sm font-medium text-white transition-colors hover:bg-gray-700"
+                  className="btn-press ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-gray-900 px-3 text-sm font-medium text-white transition-colors hover:bg-gray-700"
                   // 公開は AI に頼み、aldustry スキルの「公開する」の手順（Cloudflare）で行う
                   onClick={() => { void runActRef.current('公開してください。'); }}
                   disabled={isRunning || hasActiveRequests}
@@ -3197,7 +3239,27 @@ const persistProjectPreferences = useCallback(
 
         <div className="flex min-h-0 flex-1">
           {/* Left: Chat window */}
-          <div style={{ width: '30%' }} className="flex h-full min-w-0 shrink-0 flex-col">
+          <div style={{ width: `${chatWidth}%` }} className="relative flex h-full min-w-0 shrink-0 flex-col rounded-tr-xl border-r border-t border-gray-200 bg-gray-25">
+            {/* チャットとプレビューの境目。ドラッグで幅を変え、ダブルクリックで元の幅に戻す */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="チャットの幅"
+              aria-valuenow={Math.round(chatWidth)}
+              aria-valuemin={CHAT_WIDTH_MIN}
+              aria-valuemax={CHAT_WIDTH_MAX}
+              tabIndex={0}
+              title="ドラッグで幅を変える（ダブルクリックで元に戻す）"
+              onPointerDown={startChatResize}
+              onDoubleClick={() => saveChatWidth(CHAT_WIDTH_DEFAULT)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft') saveChatWidth(chatWidth - 2);
+                if (e.key === 'ArrowRight') saveChatWidth(chatWidth + 2);
+              }}
+              className="group absolute -right-1.5 top-0 z-20 flex h-full w-3 cursor-col-resize justify-center focus:outline-none"
+            >
+              <span className="h-full w-px bg-transparent transition-colors group-hover:bg-gray-400 group-focus-visible:bg-gray-500 group-active:bg-gray-500" />
+            </div>
             {/* Chat log area */}
             <div className="min-h-0 flex-1">
               <ChatErrorBoundary>
@@ -3276,7 +3338,7 @@ const persistProjectPreferences = useCallback(
           {/* Right: Preview/Code area */}
           <div className="flex h-full min-w-0 flex-1 flex-col pb-2 pr-2">
               {/* Content Area */}
-              <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+              <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                 <AnimatePresence initial={false}>
                   {showPreview ? (
                   <MotionDiv
@@ -3966,7 +4028,7 @@ const persistProjectPreferences = useCallback(
                     loadDeployStatus();
                   }
                 }}
-                className="w-full rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-press w-full rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {publishLoading ? '公開しています…' : deploymentStatus === 'deploying' ? '公開中…' : (deploymentStatus === 'ready' && publishedUrl ? '更新' : '公開する')}
               </button>

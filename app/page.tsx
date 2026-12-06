@@ -1,42 +1,38 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from 'react';
+import Spinner from '@/components/ui/Spinner';
+import ChatInput, { type UploadedImage } from '@/components/chat/ChatInput';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import GlobalSettings from '@/components/settings/GlobalSettings';
 import UpdateBanner from '@/components/UpdateBanner';
 import { useGlobalSettings } from '@/contexts/GlobalSettingsContext';
 import { getDefaultModelForCli, getModelDisplayName } from '@/lib/constants/cliModels';
-import { getReasoningEffortLabel } from '@/lib/constants/reasoningEffort';
 import Image from 'next/image';
 import {
   AlertCircle,
-  ArrowUp,
-  Brain,
   Check,
   CheckCircle2,
-  ChevronDown,
   Copy,
-  ImagePlus,
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
   Settings,
   Trash2,
-  X,
 } from 'lucide-react';
 import type { Project as ProjectSummary } from '@/types/project';
 import { fetchCliStatusSnapshot, createCliStatusFallback } from '@/hooks/useCLI';
 import { useReasoningEffort } from '@/hooks/useReasoningEffort';
 import type { CLIStatus } from '@/types/cli';
 import {
-  ACTIVE_CLI_MODEL_OPTIONS,
   ACTIVE_CLI_OPTIONS,
   ACTIVE_CLI_OPTIONS_MAP,
   DEFAULT_ACTIVE_CLI,
   normalizeModelForCli,
   sanitizeActiveCli,
   type ActiveCliId,
+  buildActiveModelOptions,
 } from '@/lib/utils/cliOptions';
 
 // Ensure fetch is available
@@ -50,16 +46,7 @@ const ASSISTANT_OPTIONS = ACTIVE_CLI_OPTIONS.map(({ id, name, icon }) => ({
   icon,
 }));
 
-const MODEL_OPTIONS_BY_ASSISTANT = ACTIVE_CLI_MODEL_OPTIONS;
-
 const SIDEBAR_STORAGE_KEY = 'claudable:sidebar-open';
-
-// 画面の下から LP のピンク・青・黄がうっすら差す
-const HERO_GLOW = [
-  'radial-gradient(70% 60% at 50% 100%, rgba(255, 72, 176, 0.16) 0%, rgba(255, 72, 176, 0.06) 45%, rgba(255, 72, 176, 0) 72%)',
-  'radial-gradient(45% 45% at 15% 100%, rgba(50, 85, 164, 0.14) 0%, rgba(50, 85, 164, 0) 70%)',
-  'radial-gradient(45% 45% at 85% 100%, rgba(255, 232, 0, 0.22) 0%, rgba(255, 232, 0, 0) 70%)',
-].join(', ');
 
 // 押すと入力欄に例文が入る。依頼主が「」の中を書き換えて送る
 const EXAMPLE_PROMPTS = [
@@ -80,6 +67,8 @@ const EXAMPLE_PROMPTS = [
 export default function HomePage() {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectsLoaded, setProjectsLoaded] = useState(false);
+  // 一覧で押したサイト。画面が切り替わるまで、その行に読み込み中の輪を出す
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showGlobalSettings, setShowGlobalSettings] = useState(false);
   const [editingProject, setEditingProject] = useState<ProjectSummary | null>(null);
@@ -148,7 +137,11 @@ export default function HomePage() {
   };
   
   // Get available models based on current assistant
-  const availableModels = MODEL_OPTIONS_BY_ASSISTANT[selectedAssistant] || [];
+  // 入力欄（ChatInput）に渡す、エージェントとモデルの選択肢
+  const homeCliOptions = ASSISTANT_OPTIONS.map(({ id, name }) => ({ id, name, available: Boolean(cliStatus[id]?.installed) }));
+  const homeModelOptions = buildActiveModelOptions(
+    Object.fromEntries(ASSISTANT_OPTIONS.map(({ id }) => [id, { available: Boolean(cliStatus[id]?.installed) }])),
+  );
   
   // Sync with Global Settings (until user overrides locally)
   const { settings: globalSettings } = useGlobalSettings();
@@ -212,28 +205,10 @@ export default function HomePage() {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
-  const [showAssistantDropdown, setShowAssistantDropdown] = useState(false);
-  const [showModelDropdown, setShowModelDropdown] = useState(false);
-  const [showEffortDropdown, setShowEffortDropdown] = useState(false);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const [uploadedImages, setUploadedImages] = useState<{ id: string; name: string; url: string; path: string; file?: File }[]>([]);
-  const [isUploading, setIsUploading] = useState(false);
-  const [isDragOver, setIsDragOver] = useState(false);
   const router = useRouter();
   const prefetchTimers = useRef<Map<string, NodeJS.Timeout>>(new Map());
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const promptRef = useRef<HTMLTextAreaElement>(null);
-  const assistantDropdownRef = useRef<HTMLDivElement>(null);
-  const modelDropdownRef = useRef<HTMLDivElement>(null);
-  const effortDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Grow the prompt box with its content up to the max height
-  useEffect(() => {
-    const textarea = promptRef.current;
-    if (!textarea) return;
-    textarea.style.height = 'auto';
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 240)}px`;
-  }, [prompt]);
 
   // Check CLI installation status
   useEffect(() => {
@@ -256,32 +231,6 @@ export default function HomePage() {
       });
   }, []);
 
-  // Click outside handler
-  useEffect(() => {
-    const handleDocumentClick = (event: MouseEvent) => {
-      const target = event.target as Node;
-
-      const assistantEl = assistantDropdownRef.current;
-      if (assistantEl && !assistantEl.contains(target)) {
-        setShowAssistantDropdown(false);
-      }
-
-      const modelEl = modelDropdownRef.current;
-      if (modelEl && !modelEl.contains(target)) {
-        setShowModelDropdown(false);
-      }
-
-      const effortEl = effortDropdownRef.current;
-      if (effortEl && !effortEl.contains(target)) {
-        setShowEffortDropdown(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleDocumentClick);
-    return () => {
-      document.removeEventListener('mousedown', handleDocumentClick);
-    };
-  }, []);
 
   // Format time for display
   const formatTime = (dateString: string | null) => {
@@ -484,90 +433,9 @@ export default function HomePage() {
     }
   }
 
-  // Handle files (for both drag drop and file input)
-  const handleFiles = useCallback(async (files: FileList | File[]) => {
-    setIsUploading(true);
-    
-    try {
-      const filesArray = Array.from(files as ArrayLike<File>);
-      const imagesToAdd = filesArray
-        .filter(file => file.type.startsWith('image/'))
-        .map(file => ({
-          id: crypto.randomUUID(),
-          name: file.name,
-          url: URL.createObjectURL(file),
-          path: '',
-          file,
-        }));
-
-      if (imagesToAdd.length > 0) {
-        setUploadedImages(prev => [...prev, ...imagesToAdd]);
-      }
-    } catch (error) {
-      console.error('Image processing failed:', error);
-      showToast('画像を処理できませんでした。もう一度お試しください。', 'error');
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-    }
-  }, [showToast]);
-
-  // Handle image upload - store locally first, upload after project creation
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-    
-    await handleFiles(files);
-  };
-
-  // Drag and drop handlers
-  const handleDragEnter = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    // Only set to false if we're leaving the container completely
-    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-      setIsDragOver(false);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.dataTransfer.dropEffect = 'copy';
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDragOver(false);
-
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-      handleFiles(files);
-    }
-  };
-
-  // Remove uploaded image
-  const removeImage = (id: string) => {
-    setUploadedImages(prev => {
-      const imageToRemove = prev.find(img => img.id === id);
-      if (imageToRemove) {
-        URL.revokeObjectURL(imageToRemove.url);
-      }
-      return prev.filter(img => img.id !== id);
-    });
-  };
-
-  const handleSubmit = async () => {
-    if ((!prompt.trim() && uploadedImages.length === 0) || isCreatingProject) return;
+  const handleSubmit = async (text: string, uploadedImages: UploadedImage[]) => {
+    if ((!text.trim() && uploadedImages.length === 0) || isCreatingProject) return;
+    setPrompt(text);
     
     setIsCreatingProject(true);
     
@@ -581,8 +449,8 @@ export default function HomePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           project_id: projectId,
-          name: prompt.slice(0, 50) + (prompt.length > 50 ? '...' : ''),
-          initialPrompt: prompt.trim(),
+          name: text.slice(0, 50) + (text.length > 50 ? '...' : ''),
+          initialPrompt: text.trim(),
           preferredCli: selectedAssistant,
           selectedModel
         })
@@ -634,7 +502,7 @@ export default function HomePage() {
               const result = await uploadResponse.json();
               // Track image data for API
               imageData.push({
-                name: result.filename || image.name,
+                name: result.filename || image.filename,
                 path: result.absolute_path,
                 public_url: typeof result.public_url === 'string' ? result.public_url : undefined
               });
@@ -647,13 +515,13 @@ export default function HomePage() {
       }
       
       // Execute initial prompt directly with images
-      if (prompt.trim()) {
+      if (text.trim()) {
         try {
           const actResponse = await fetchAPI(`${API_BASE}/api/chat/${createdProjectId}/act`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              instruction: prompt.trim(), // Original prompt without image paths
+              instruction: text.trim(), // Original prompt without image paths
               images: imageData,
               isInitialPrompt: true,
               cliPreference: selectedAssistant,
@@ -678,7 +546,6 @@ export default function HomePage() {
           URL.revokeObjectURL(image.url);
         }
       });
-      setUploadedImages([]);
       setPrompt('');
 
       const params = new URLSearchParams();
@@ -697,54 +564,14 @@ export default function HomePage() {
   useEffect(() => { 
     load();
     
-    // Handle clipboard paste for images
-    const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      
-      const imageFiles: File[] = [];
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (item.type.startsWith('image/')) {
-          const file = item.getAsFile();
-          if (file) {
-            imageFiles.push(file);
-          }
-        }
-      }
-      
-      if (imageFiles.length > 0) {
-        e.preventDefault();
-        const fileList = {
-          length: imageFiles.length,
-          item: (index: number) => imageFiles[index],
-          [Symbol.iterator]: function* () {
-            for (let i = 0; i < imageFiles.length; i++) {
-              yield imageFiles[i];
-            }
-          }
-        } as FileList;
-        
-        // Convert to FileList-like object
-        Object.defineProperty(fileList, 'length', { value: imageFiles.length });
-        imageFiles.forEach((file, index) => {
-          Object.defineProperty(fileList, index, { value: file });
-        });
-        
-        handleFiles(fileList);
-      }
-    };
-    
-    document.addEventListener('paste', handlePaste);
     const timers = prefetchTimers.current;
 
     // Cleanup prefetch timers
     return () => {
       timers.forEach(timer => clearTimeout(timer));
       timers.clear();
-      document.removeEventListener('paste', handlePaste);
     };
-  }, [selectedAssistant, handleFiles, load]);
+  }, [load]);
 
   // Update models when assistant changes
   const handleAssistantChange = (assistant: string) => {
@@ -757,19 +584,17 @@ export default function HomePage() {
     setSelectedAssistant(sanitized);
     setSelectedModel(getDefaultModelForCli(sanitized));
 
-    setShowAssistantDropdown(false);
   };
 
   const handleModelChange = (modelId: string) => {
     setUsingGlobalDefaults(false);
     setIsInitialLoad(false);
     setSelectedModel(normalizeModelForAssistant(selectedAssistant, modelId));
-    setShowModelDropdown(false);
   };
 
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50 text-gray-900">
+    <div className="flex h-screen overflow-hidden bg-white text-gray-900">
       {sidebarOpen ? (
         <>
           {/* Backdrop when the sidebar overlays the page on small screens */}
@@ -778,7 +603,7 @@ export default function HomePage() {
             onClick={() => toggleSidebar(false)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-gray-200 bg-gray-50 lg:static lg:z-auto">
+          <aside className="fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white lg:static lg:z-auto">
             <div className="flex h-14 items-center justify-between pl-4 pr-2">
               <div className="flex items-center gap-2">
                 <Image src="/aldustry-logo.svg" alt="Aldustry" width={93} height={28} className="h-7 w-auto" />
@@ -802,9 +627,13 @@ export default function HomePage() {
 
             <nav className="custom-scrollbar flex-1 overflow-y-auto px-2 pb-2">
               {!projectsLoaded ? (
-                <div aria-hidden="true" className="animate-delayed-fade-in space-y-1 px-2 pt-1">
+                <div role="status" className="animate-delayed-fade-in space-y-1 px-2 pt-1">
+                  <div className="flex items-center gap-2 py-1 text-xs text-gray-500">
+                    <Spinner className="h-3.5 w-3.5" />
+                    サイトの一覧を読み込んでいます…
+                  </div>
                   {[0, 1, 2].map((row) => (
-                    <div key={row} className="flex items-center gap-2.5 py-2">
+                    <div key={row} aria-hidden="true" className="flex animate-pulse items-center gap-2.5 py-2">
                       <div className="h-8 w-8 rounded-lg bg-gray-200/70" />
                       <div className="h-3 flex-1 rounded bg-gray-200/70" />
                     </div>
@@ -875,17 +704,19 @@ export default function HomePage() {
                         <button
                           type="button"
                           // Open the project with its own agent and model, the composer selection only applies to new projects
-                          onClick={() => router.push(`/${project.id}/chat`)}
+                          onClick={() => { setOpeningId(project.id); router.push(`/${project.id}/chat`); }}
+                          disabled={openingId !== null}
+                          aria-busy={openingId === project.id}
                           title={`${project.name}\n${formatCliInfo(projectCli, project.selectedModel ?? undefined)}`}
                           className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-gray-200/60"
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white">
-                            <Image src={projectIcon} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
+                            {openingId === project.id ? <Spinner /> : <Image src={projectIcon} alt="" width={16} height={16} className="h-4 w-4 object-contain" />}
                           </span>
                           <span className="min-w-0 flex-1 group-focus-within:pr-20 group-hover:pr-20">
                             <span className="block truncate text-xs font-medium text-gray-800">{project.name}</span>
                             <span className="block truncate text-xs text-gray-500">
-                              {formatTime(project.lastMessageAt || project.createdAt)} · {projectModel}
+                              {openingId === project.id ? '開いています…' : <>{formatTime(project.lastMessageAt || project.createdAt)} · {projectModel}</>}
                             </span>
                           </span>
                         </button>
@@ -935,7 +766,7 @@ export default function HomePage() {
           </aside>
         </>
       ) : (
-        <aside className="flex w-[60px] shrink-0 flex-col items-center gap-1 border-r border-gray-200 bg-gray-50 py-3">
+        <aside className="flex w-[60px] shrink-0 flex-col items-center gap-1 border-r border-gray-200 bg-white py-3">
           <Image src="/aldustry-mark.svg" alt="Aldustry" width={28} height={28} className="mb-2 h-7 w-7" />
           <button
             type="button"
@@ -958,254 +789,35 @@ export default function HomePage() {
 
       {/* Main stage */}
       <main className="flex min-w-0 flex-1 flex-col p-2">
-        <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
-
+        <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-gray-200/80 bg-gray-25">
+          
           <div className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12">
             <div className="w-full max-w-[720px]">
               <div className="mb-10 text-center">
                 <h1 className="select-none">
                   <Image src="/aldustry-logo.svg" alt="Aldustry" width={320} height={96} priority className="mx-auto h-16 w-auto sm:h-20" />
                 </h1>
-                <p className="mt-5 text-lg font-light tracking-tight text-gray-600 sm:text-xl">
+                <p className="mt-5 text-base font-light tracking-tight text-gray-600 sm:text-lg">
                   今のサイトの URL を書いて「作り直して」と頼むだけ
                 </p>
               </div>
 
-              {/* Main Input Form */}
-              <form
-                onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}
-                onDragEnter={handleDragEnter}
-                onDragLeave={handleDragLeave}
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-                className={`relative rounded-[24px] border bg-white shadow-composer transition-[border-color,box-shadow] duration-150 ${
-                  isDragOver
-                    ? 'border-brand-400 ring-4 ring-brand-500/15'
-                    : 'border-gray-200 focus-within:border-gray-300'
-                }`}
-              >
-                {uploadedImages.length > 0 && (
-                  <div className="flex flex-wrap gap-2 px-4 pt-4">
-                    {uploadedImages.map((image, index) => (
-                      <div key={image.id} className="group relative">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={image.url}
-                          alt={image.name}
-                          className="h-16 w-16 rounded-xl border border-gray-200 object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeImage(image.id)}
-                          className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-900 text-white opacity-0 shadow transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                          aria-label={`画像 ${index + 1} を削除`}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <textarea
-                  ref={promptRef}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="依頼を書いてください…"
-                  disabled={isCreatingProject}
-                  rows={3}
-                  className="block max-h-[240px] min-h-[96px] w-full resize-none bg-transparent px-5 pt-4 text-base leading-relaxed text-gray-900 placeholder:text-gray-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      if (e.metaKey || e.ctrlKey) {
-                        e.preventDefault();
-                        handleSubmit();
-                      } else if (!e.shiftKey) {
-                        e.preventDefault();
-                        handleSubmit();
-                      }
-                    }
-                  }}
-                />
-
-                <div className="flex items-center gap-1.5 px-3 pb-3 pt-2">
-                  {/* Image Upload Button */}
-                  <label
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-gray-200 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
-                    title="画像を追加"
-                  >
-                    <ImagePlus className="h-4 w-4" />
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleImageUpload}
-                      disabled={isUploading || isCreatingProject}
-                      className="hidden"
-                    />
-                  </label>
-
-                  {/* Agent Selector */}
-                  <div className="relative" ref={assistantDropdownRef}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowAssistantDropdown(!showAssistantDropdown);
-                        setShowModelDropdown(false);
-                      }}
-                      aria-haspopup="menu"
-                      aria-expanded={showAssistantDropdown}
-                      className="flex h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
-                    >
-                      <Image
-                        src={selectedAssistantOption?.icon ?? '/claude.png'}
-                        alt=""
-                        width={16}
-                        height={16}
-                        className="h-4 w-4 object-contain"
-                      />
-                      <span className="hidden md:inline">
-                        {selectedAssistantOption?.name ?? 'Claude Code'}
-                      </span>
-                      <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
-                    </button>
-
-                    {showAssistantDropdown && (
-                      <div role="menu" className="absolute left-0 top-full z-50 mt-1.5 min-w-[220px] rounded-xl border border-gray-200 bg-white p-1 shadow-popover">
-                        {ASSISTANT_OPTIONS.map((option) => {
-                          const status = cliStatus[option.id];
-                          const isSelected = selectedAssistant === option.id;
-                          return (
-                            <button
-                              key={option.id}
-                              type="button"
-                              role="menuitem"
-                              onClick={() => handleAssistantChange(option.id)}
-                              disabled={!status?.installed}
-                              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-gray-800 transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-                            >
-                              <Image
-                                src={option.icon ?? '/claude.png'}
-                                alt=""
-                                width={16}
-                                height={16}
-                                className="h-4 w-4 object-contain"
-                              />
-                              <span className="flex-1 font-medium">{option.name}</span>
-                              {isSelected ? (
-                                <Check className="h-4 w-4 text-gray-900" />
-                              ) : status && !status.installed && !status.checking ? (
-                                <span className="text-xs text-gray-400">未インストール</span>
-                              ) : null}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Model Selector */}
-                  <div className="relative" ref={modelDropdownRef}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowModelDropdown((current) => !current);
-                        setShowAssistantDropdown(false);
-                      }}
-                      aria-haspopup="menu"
-                      aria-expanded={showModelDropdown}
-                      className="flex h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
-                    >
-                      <span className="whitespace-nowrap">
-                        {availableModels.find(m => m.id === selectedModel)?.name ?? getModelDisplayName(selectedAssistant, selectedModel)}
-                      </span>
-                      <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
-                    </button>
-
-                    {showModelDropdown && (
-                      <div role="menu" className="absolute left-0 top-full z-50 mt-1.5 max-h-[300px] min-w-[220px] overflow-y-auto rounded-xl border border-gray-200 bg-white p-1 shadow-popover">
-                        {availableModels.map((model) => (
-                          <button
-                            key={model.id}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => handleModelChange(model.id)}
-                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100"
-                          >
-                            <span className="flex-1 whitespace-nowrap">{model.name}</span>
-                            {selectedModel === model.id && <Check className="h-4 w-4 text-gray-900" />}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Reasoning Effort Selector */}
-                  {reasoningEffortLevels.length > 0 && (
-                    <div className="relative" ref={effortDropdownRef}>
-                      <button
-                        type="button"
-                        onClick={() => setShowEffortDropdown((current) => !current)}
-                        aria-haspopup="menu"
-                        aria-expanded={showEffortDropdown}
-                        aria-label={`Reasoning effort: ${getReasoningEffortLabel(reasoningEffort)}`}
-                        title="Reasoning effort"
-                        className="flex h-8 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
-                      >
-                        <Brain className="h-4 w-4 text-gray-500" />
-                        <span className="whitespace-nowrap">{getReasoningEffortLabel(reasoningEffort)}</span>
-                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
-                      </button>
-
-                      {showEffortDropdown && (
-                        <div role="menu" className="absolute left-0 top-full z-50 mt-1.5 min-w-[180px] rounded-xl border border-gray-200 bg-white p-1 shadow-popover">
-                          {[undefined, ...reasoningEffortLevels].map((level) => (
-                            <button
-                              key={level ?? 'default'}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={level === reasoningEffort}
-                              onClick={() => {
-                                setReasoningEffort(level);
-                                setShowEffortDropdown(false);
-                              }}
-                              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-gray-800 transition-colors hover:bg-gray-100"
-                            >
-                              <span className="flex-1 whitespace-nowrap">{getReasoningEffortLabel(level)}</span>
-                              {level === reasoningEffort && <Check className="h-4 w-4 text-gray-900" />}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Send Button */}
-                  <button
-                    type="submit"
-                    disabled={(!prompt.trim() && uploadedImages.length === 0) || isCreatingProject}
-                    className="ml-auto flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-white transition-colors hover:bg-gray-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
-                    aria-label="作る"
-                  >
-                    {isCreatingProject ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
-                    )}
-                  </button>
-                </div>
-
-                {/* Drag overlay */}
-                {isDragOver && (
-                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 rounded-[24px] border-2 border-dashed border-brand-400 bg-brand-50/90">
-                    <ImagePlus className="h-6 w-6 text-brand-600" />
-                    <p className="text-sm font-semibold text-brand-700">ここに画像をドロップ</p>
-                    <p className="text-xs text-brand-600">対応形式: JPG, PNG, GIF, WEBP</p>
-                  </div>
-                )}
-              </form>
+              <ChatInput
+                variant="home"
+                value={prompt}
+                onValueChange={setPrompt}
+                onSendMessage={(text, images) => { void handleSubmit(text, images ?? []); }}
+                busy={isCreatingProject}
+                preferredCli={selectedAssistant}
+                selectedModel={selectedModel}
+                modelOptions={homeModelOptions}
+                onModelChange={(option) => handleModelChange(option.id)}
+                cliOptions={homeCliOptions}
+                onCliChange={handleAssistantChange}
+                reasoningEffort={reasoningEffort}
+                reasoningEffortLevels={reasoningEffortLevels}
+                onReasoningEffortChange={setReasoningEffort}
+              />
 
               {/* Example prompts */}
               <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -1215,7 +827,7 @@ export default function HomePage() {
                     type="button"
                     onClick={() => setPrompt(example.prompt)}
                     disabled={isCreatingProject}
-                    className="rounded-full border border-gray-200 bg-white/70 px-3.5 py-1.5 text-sm text-gray-600 backdrop-blur-sm transition-colors hover:border-gray-300 hover:bg-white hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-sm text-gray-600 transition-colors hover:border-gray-300 hover:bg-white hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {example.text}
                   </button>
