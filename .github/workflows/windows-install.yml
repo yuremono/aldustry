@@ -49,7 +49,7 @@ jobs:
           $port = (Get-Content "$env:USERPROFILE\.aldustry\port" -Raw).Trim()
           (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$port").StatusCode
           if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'Aldustry.vbs'))) { exit 1 }
-          if ((Get-Content "$env:USERPROFILE\.aldustry\agent" -Raw).Trim() -ne '${{ matrix.agent }}') { Write-Host 'agent が保存されていない'; exit 1 }
+          if ((Get-Content "$env:USERPROFILE\.aldustry\agent" -Raw).Trim() -ne '${{ matrix.agent }}') { Write-Host 'agent file mismatch'; exit 1 }
           if ('${{ matrix.agent }}' -eq 'codex') {
             & "$env:USERPROFILE\.local\bin\codex.cmd" --version
             if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -58,11 +58,11 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
           $settings = Invoke-RestMethod "http://127.0.0.1:$port/api/settings/global"
-          if ($settings.default_cli -ne '${{ matrix.agent }}') { Write-Host "画面の初期値が $($settings.default_cli)"; exit 1 }
+          if ($settings.default_cli -ne '${{ matrix.agent }}') { Write-Host "default_cli is $($settings.default_cli)"; exit 1 }
           $cli = Invoke-RestMethod "http://127.0.0.1:$port/api/settings/cli-status"
-          if (-not $cli.'${{ matrix.agent }}'.installed) { Write-Host '画面から AI が見つからない'; $cli | ConvertTo-Json -Depth 4; exit 1 }
-          # 外のサイトからの操作は断られる
-          try { Invoke-WebRequest -UseBasicParsing -Method Put -Uri "http://127.0.0.1:$port/api/settings/global" -Headers @{ Origin = 'https://evil.example' } -Body '{}' | Out-Null; Write-Host '外からの操作が通った'; exit 1 } catch { if ($_.Exception.Response.StatusCode.value__ -ne 403) { throw } }
+          if (-not $cli.'${{ matrix.agent }}'.installed) { Write-Host 'agent not detected'; $cli | ConvertTo-Json -Depth 4; exit 1 }
+          # cross-origin write must be rejected
+          try { Invoke-WebRequest -UseBasicParsing -Method Put -Uri "http://127.0.0.1:$port/api/settings/global" -Headers @{ Origin = 'https://evil.example' } -Body '{}' | Out-Null; Write-Host 'cross-origin write accepted'; exit 1 } catch { if ($_.Exception.Response.StatusCode.value__ -ne 403) { throw } }
       - name: スキルの確認スクリプト（Edge で撮る）と公開の下準備
         shell: powershell
         run: |

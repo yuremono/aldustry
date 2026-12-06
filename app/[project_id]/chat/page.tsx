@@ -2262,8 +2262,7 @@ const persistProjectPreferences = useCallback(
   }, [projectId]);
 
   const handleCreateCheckpoint = useCallback(async () => {
-    const label = typeof window !== 'undefined' ? window.prompt('チェックポイントの説明:', '手動のチェックポイント') : null;
-    if (label === null) return;
+    const label = '手動で保存';
     try {
       const response = await fetch(`${API_BASE}/api/projects/${projectId}/history`, {
         method: 'POST',
@@ -2903,8 +2902,8 @@ const persistProjectPreferences = useCallback(
               </button>
             </div>
 
-            {/* Code View Quick TypeScript Check */}
-            {!showPreview && (
+            {/* Next.js 用の TypeScript の確認。静的なサイトでは使わないので出さない */}
+            {process.env.NEXT_PUBLIC_SHOW_TYPE_CHECK === '1' && !showPreview && (
               <button
                 type="button"
                 onClick={handleRunTypeCheck}
@@ -3083,12 +3082,12 @@ const persistProjectPreferences = useCallback(
                     <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                       <div>
                         <h3 className="text-sm font-semibold text-gray-900">チェックポイント</h3>
-                        <p className="text-xs text-gray-500">Auto-saved git checkpoints</p>
+                        <p className="text-xs text-gray-500">AI が作業するたびに自動で保存します</p>
                       </div>
                       <button
                         type="button"
                         onClick={handleCreateCheckpoint}
-                        className="rounded-lg bg-gray-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-gray-700"
+                        className="shrink-0 whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-gray-700"
                       >
                         保存
                       </button>
@@ -3122,7 +3121,7 @@ const persistProjectPreferences = useCallback(
                                   </p>
                                   <p className="mt-0.5 text-xs text-gray-500">
                                     {new Date(cp.committedAt).toLocaleString()}
-                                    {cp.filesChanged.length > 0 ? ` • ${cp.filesChanged.length} file${cp.filesChanged.length > 1 ? 's' : ''}` : ''}
+                                    {cp.filesChanged.length > 0 ? `・${cp.filesChanged.length} ファイル` : ''}
                                   </p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1">
@@ -4046,7 +4045,7 @@ const persistProjectPreferences = useCallback(
           projectId={projectId}
           projectName={projectName}
           projectDescription={projectDescription}
-          initialTab="services"
+          initialTab="general"
           onProjectUpdated={({ name, description }) => {
             setProjectName(name);
             setProjectDescription(description ?? '');

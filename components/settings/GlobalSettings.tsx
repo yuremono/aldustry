@@ -371,7 +371,7 @@ export default function GlobalSettings({ isOpen, onClose, initialTab = 'ai-agent
             <nav className="flex px-5">
               {[
                 { id: 'ai-agents' as const, label: 'AI エージェント' },
-                { id: 'services' as const, label: 'サービス' },
+                // GitHub・Vercel・Supabase は使わないので出さない
                 { id: 'about' as const, label: 'このアプリについて' }
               ].map(tab => (
                 <button

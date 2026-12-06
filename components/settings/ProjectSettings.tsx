@@ -59,11 +59,15 @@ export function ProjectSettings({
           id: 'environment' as SettingsTab,
           label: '環境変数',
           icon: <Lock className="h-4 w-4" />,
+          // 静的なサイトでは使わない（Claudable の公開の仕組み用）
+          hidden: true,
         },
         {
           id: 'services' as SettingsTab,
           label: 'サービス',
           icon: <Plug className="h-4 w-4" />,
+          // GitHub・Vercel・Supabase は使わない。公開は Cloudflare（aldustry スキル）
+          hidden: true,
         },
       ].filter(tab => !('hidden' in tab) || !tab.hidden),
     [isProjectScoped]
@@ -162,7 +166,7 @@ export function ProjectSettings({
       <GlobalSettings 
         isOpen={showGlobalSettings}
         onClose={() => setShowGlobalSettings(false)}
-        initialTab="services"
+        initialTab="ai-agents"
       />
     )}
     </>
