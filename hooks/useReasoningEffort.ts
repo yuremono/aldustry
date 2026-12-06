@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { getReasoningEffortsForModel, normalizeModelId } from '@/lib/constants/cliModels';
+import { CLAUDE_DEFAULT_MODEL } from '@/lib/constants/claudeModels';
 import type { ReasoningEffort } from '@/lib/constants/reasoningEffort';
 
 const STORAGE_KEY = 'claudable:reasoning-effort';
@@ -25,9 +26,11 @@ export function useReasoningEffort(cli: string, model: string) {
   }, []);
 
   const levels = getReasoningEffortsForModel(cli, model);
-  const key = `${cli}:${normalizeModelId(cli, model)}`;
-  // 選んでいない・選んだ強さが使えなくなったモデルは、medium（無ければいちばん弱い強さ）から始める
-  const effort = levels.find((level) => level === storedEfforts[key]) ?? (levels.includes('medium') ? 'medium' : levels[0]);
+  const modelId = normalizeModelId(cli, model);
+  const key = `${cli}:${modelId}`;
+  const initialEffort = cli === 'claude' && modelId === CLAUDE_DEFAULT_MODEL ? 'xhigh' : 'medium';
+  const effort = levels.find(level => level === storedEfforts[key])
+    ?? (levels.includes(initialEffort) ? initialEffort : levels[0]);
 
   const setEffort = useCallback(
     (next: ReasoningEffort | undefined) => {

@@ -379,7 +379,7 @@ export async function scaffoldStaticSite(projectPath: string, projectId: string)
   await fs.mkdir(path.join(projectPath, '.site'), { recursive: true });
   await fs.copyFile(path.join(kitDir, 'dev.mjs'), path.join(projectPath, '.site/dev.mjs'));
 
-  // 同梱のスキル（scripts/sync-skill.sh で正本から写す）。ALDUSTRY_SKILL_DIR で差し替えられる
+  // 同梱のスキル（site-kit/skill が正本）。ALDUSTRY_SKILL_DIR で差し替えられる
   const skillSrc = process.env.ALDUSTRY_SKILL_DIR || path.join(kitDir, 'skill');
   const skillDest = path.join(projectPath, '.claude', 'skills', 'aldustry');
   try {

@@ -269,6 +269,21 @@ export default function ChatPage() {
   const optimisticMessagesRef = useRef<Map<string, any>>(new Map());
   const [isRunning, setIsRunning] = useState(false);
   const [isSseFallbackActive, setIsSseFallbackActive] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const fitKeyboard = () => {
+      if (viewport.scale === 1) {
+        workspaceRef.current?.style.setProperty('--visible-height', viewport.height + 'px');
+      }
+    };
+    fitKeyboard();
+    viewport.addEventListener('resize', fitKeyboard);
+    return () => viewport.removeEventListener('resize', fitKeyboard);
+  }, []);
+
+  const [mobileChat, setMobileChat] = useState(true);
   const [showPreview, setShowPreview] = useState(true);
   const [deviceMode, setDeviceMode] = useState<'desktop'|'tablet'|'mobile'>('desktop');
   const [showGlobalSettings, setShowGlobalSettings] = useState(false);
@@ -2526,6 +2541,7 @@ const persistProjectPreferences = useCallback(
       const data = event.data;
       if (!data || typeof data !== 'object') return;
       if (data.type === 'claudable:inspector:select' && data.element) {
+        setMobileChat(true);
         setSelectedElement(data.element as SelectedPreviewElement);
         setIsInspectorActive(false);
       } else if (data.type === 'claudable:inspector:cancelled') {
@@ -2850,10 +2866,10 @@ const persistProjectPreferences = useCallback(
         
       `}</style>
 
-      <div className="flex h-screen flex-col overflow-hidden bg-white">
+      <div ref={workspaceRef} data-mobile-panel={mobileChat ? "chat" : showPreview ? "preview" : "code"} className="workspace flex h-screen flex-col overflow-hidden bg-white">
         {/* Top bar */}
-        <header className="flex h-14 shrink-0 items-center">
-          <div style={{ width: `${chatWidth}%` }} className="flex min-w-0 shrink-0 items-center gap-2 pl-3 pr-4">
+        <header className="workspace-header flex h-14 shrink-0 items-center">
+          <div style={{ width: `${chatWidth}%` }} className="workspace-title flex min-w-0 shrink-0 items-center gap-2 pl-3 pr-4">
             <button
               type="button"
               onClick={() => { setLeaving(true); router.push('/'); }}
@@ -2875,9 +2891,14 @@ const persistProjectPreferences = useCallback(
             </h1>
           </div>
 
-          <div className="flex min-w-0 flex-1 items-center gap-2 pr-3">
+          <nav aria-label="作業画面" className="workspace-tabs">
+            <button type="button" aria-pressed={mobileChat} onClick={() => setMobileChat(true)}>チャット</button>
+            <button type="button" aria-pressed={!mobileChat && showPreview} onClick={() => { setShowPreview(true); setMobileChat(false); }}>プレビュー</button>
+            <button type="button" aria-pressed={!mobileChat && !showPreview} onClick={() => { setShowPreview(false); setMobileChat(false); }}>コード</button>
+          </nav>
+          <div className="workspace-tools flex min-w-0 flex-1 items-center gap-2 pr-3">
             {/* Preview / Code switch */}
-            <div className="flex shrink-0 items-center">
+            <div className="desktop-view-switch flex shrink-0 items-center">
               <button
                 type="button"
                 className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ${
@@ -2938,7 +2959,7 @@ const persistProjectPreferences = useCallback(
 
             {/* Preview controls */}
             {showPreview && previewUrl && (
-              <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+              <div className="preview-tools flex min-w-0 flex-1 items-center justify-center gap-1.5">
                 {/* Route Navigation */}
                 <div className="flex h-8 min-w-0 max-w-md flex-1 items-center rounded-lg border border-gray-200 bg-white px-1 shadow-sm">
                   <button
@@ -3060,7 +3081,7 @@ const persistProjectPreferences = useCallback(
               </div>
             )}
 
-            <div className="ml-auto flex shrink-0 items-center gap-1">
+            <div className="workspace-actions ml-auto flex shrink-0 items-center gap-1">
               {/* Version History / Checkpoints Button */}
               <div className="relative">
                 <button
@@ -3078,7 +3099,7 @@ const persistProjectPreferences = useCallback(
                 </button>
 
                 {showHistoryPanel && (
-                  <div className={`absolute right-0 top-full z-50 mt-2 ${expandedDiffSha ? 'w-[440px]' : 'w-80'} flex max-h-[460px] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-popover transition-[width] duration-150`}>
+                  <div className={`checkpoint-panel absolute right-0 top-full z-50 mt-2 ${expandedDiffSha ? 'w-[440px]' : 'w-80'} flex max-h-[460px] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-popover transition-[width] duration-150`}>
                     <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
                       <div>
                         <h3 className="text-sm font-semibold text-gray-900">チェックポイント</h3>
@@ -3238,7 +3259,7 @@ const persistProjectPreferences = useCallback(
 
         <div className="flex min-h-0 flex-1">
           {/* Left: Chat window */}
-          <div style={{ width: `${chatWidth}%` }} className="relative flex h-full min-w-0 shrink-0 flex-col rounded-tr-xl border-r border-t border-gray-200 bg-gray-25">
+          <div style={{ width: `${chatWidth}%` }} className="chat-pane relative flex h-full min-w-0 shrink-0 flex-col rounded-tr-xl border-r border-t border-gray-200 bg-gray-25">
             {/* チャットとプレビューの境目。ドラッグで幅を変え、ダブルクリックで元の幅に戻す */}
             <div
               role="separator"
@@ -3335,7 +3356,7 @@ const persistProjectPreferences = useCallback(
           </div>
 
           {/* Right: Preview/Code area */}
-          <div className="flex h-full min-w-0 flex-1 flex-col pb-2 pr-2">
+          <div className="work-pane flex h-full min-w-0 flex-1 flex-col pb-2 pr-2">
               {/* Content Area */}
               <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                 <AnimatePresence initial={false}>
@@ -3576,10 +3597,10 @@ const persistProjectPreferences = useCallback(
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="h-full flex bg-white "
+                className="h-full flex max-md:flex-col bg-white "
               >
                 {/* Left Sidebar - File Explorer (VS Code style) */}
-                <div className="w-64 flex-shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col">
+                <div className="w-64 max-md:h-1/3 max-md:w-full flex-shrink-0 bg-gray-50 border-r border-gray-200 flex flex-col">
                   {/* Compact Explorer Actions & Search */}
                   <div className="px-2 py-2 border-b border-gray-200 flex items-center gap-1.5">
                     <div className="flex-1 flex items-center bg-white border border-gray-200 rounded-md px-2 h-7">
@@ -3662,7 +3683,7 @@ const persistProjectPreferences = useCallback(
                 </div>
 
                 {/* Right Editor Area */}
-                <div className="flex-1 flex flex-col bg-white min-w-0">
+                <div className="flex-1 flex flex-col bg-white min-h-0 min-w-0">
                   {selectedFile ? (
                     <>
                       {/* Multi-File Tabs + Save Actions */}

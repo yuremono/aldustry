@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const WRANGLER = 'wrangler@4.166.0';
-const EXCLUDE = new Set(['node_modules', 'content.json', 'build.mjs', 'DESIGN.md', 'QUESTIONS.md', 'AGENTS.md', 'CLAUDE.md', 'package.json', 'package-lock.json', '__claudable_inspector.js']);
+const EXCLUDE = new Set(['aldustry-options.html', 'node_modules', 'content.json', 'build.mjs', 'DESIGN.md', 'QUESTIONS.md', 'AGENTS.md', 'CLAUDE.md', 'package.json', 'package-lock.json', '__claudable_inspector.js']);
 
 const args = process.argv.slice(2);
 const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };

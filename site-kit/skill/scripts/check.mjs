@@ -1,4 +1,4 @@
-// 使い方: node ~/skills/aldustry/scripts/check.mjs [--dir site] [--variants]
+// 使い方: node ~/skills/aldustry/scripts/check.mjs [--dir site] [--variants | --initial]
 // 書き出した index.html を 390px と 1440px で調べ、結果を表で出す。1つでも ✗ があれば終了コード 1。
 // --variants: content.json を一時ファイルにコピーして件数などを変え、同じ確認を行う。content.json は書き換えない。
 import { execFileSync } from "node:child_process";
@@ -8,6 +8,9 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WIDTHS, flag, siteDir, startBrowser, startServer } from "./lib.mjs";
 
+import { checkPhotoReview } from "./photo-review.mjs";
+
+const initial = flag("--initial");
 const dir = siteDir();
 const here = dirname(fileURLToPath(import.meta.url));
 const browserCheck = readFileSync(join(here, "browser-check.js"), "utf8");
@@ -52,8 +55,20 @@ const mapArrays = (v, f) =>
 const mapStrings = (v, f) =>
   Array.isArray(v) ? v.map((x) => mapStrings(x, f)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapStrings(x, f)])) : typeof v === "string" ? f(v) : v;
 
+// 件数を増やすために複製した画像参照だけを、重複の許容数に加える。
+function imageCounts(data) {
+  const counts = new Map();
+  for (const value of strings(data)) {
+    if (/\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#].*)?$/i.test(value)) {
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+const originalImages = imageCounts(content);
 const variants = [{ label: "本番", name: "main", data: content }];
-if (flag("--variants")) {
+if (initial || flag("--variants")) {
   for (const n of [1, 2, 4, 7, 10, 0]) variants.push({ label: `全部の一覧を ${n} 件`, name: `n${n}`, data: mapArrays(content, resize(n)) });
   variants.push({ label: "写真なし", name: "noimg", data: mapStrings(content, (s) => (/\.(jpe?g|png|webp)$/i.test(s) ? "" : s)) });
 }
@@ -62,6 +77,7 @@ if (flag("--variants")) {
 const CATS = [
   ["はみ出し・横スクロール", ["page", "outside", "scrollers"], "broken"],
   ["写真", ["images"], "broken"],
+  ["ボタンの文字", ["controls"], "broken"],
   ["ナビの行き先と見出し", ["nav"], "broken"],
   ["一覧の空き", ["grids"], "notice"],
   ["一覧の写真の大きさ", ["photos"], "notice"],
@@ -82,11 +98,15 @@ const results = [];
 try {
   for (const v of variants) {
     const url = v.name === "main" ? `http://127.0.0.1:${server.port}/` : `http://127.0.0.1:${server.port}/__v/${v.name}/index.html`;
+    const extraImages = [...imageCounts(v.data)]
+      .map(([src, count]) => [src, count - (originalImages.get(src) ?? 0)])
+      .filter(([, extra]) => extra > 0);
+    const check = `(${browserCheck})(${JSON.stringify(extraImages)})`;
     const perWidth = {};
     for (const { name, w, h } of WIDTHS) {
       await browser.viewport(w, h);
       await browser.open(url);
-      perWidth[name] = await browser.evalJson(browserCheck);
+      perWidth[name] = await browser.evalJson(check);
     }
     results.push({ v, perWidth });
   }
@@ -96,7 +116,7 @@ try {
   rmSync(tmp, { recursive: true, force: true });
 }
 
-const broken = [];
+const broken = initial ? checkPhotoReview(dir, results[0].perWidth).map(p => `- 元写真: ${p}`) : [];
 const notices = [];
 const collect = (label, perWidth, prefix, limit) => {
   for (const [name, keys, kind] of CATS) for (const w of ["390", "1440"]) for (const k of keys) for (const m of perWidth[w][k].slice(0, limit)) {

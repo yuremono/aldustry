@@ -349,7 +349,7 @@ export default function GlobalSettings({ isOpen, onClose, initialTab = 'ai-agent
         />
         
         <MotionDiv 
-          className="relative bg-white rounded-2xl shadow-xl w-full max-w-5xl h-[700px] border border-gray-200 flex flex-col"
+          className="relative bg-white rounded-2xl shadow-xl w-full max-w-5xl h-[700px] max-h-[calc(100dvh-2rem)] border border-gray-200 flex flex-col"
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.2 }}
@@ -368,7 +368,7 @@ export default function GlobalSettings({ isOpen, onClose, initialTab = 'ai-agent
 
           {/* Tab Navigation */}
           <div className="border-b border-gray-200 ">
-            <nav className="flex px-5">
+            <nav className="flex overflow-x-auto whitespace-nowrap px-2 sm:px-5">
               {[
                 { id: 'ai-agents' as const, label: 'AI エージェント' },
                 // GitHub・Vercel・Supabase は使わないので出さない
@@ -390,10 +390,10 @@ export default function GlobalSettings({ isOpen, onClose, initialTab = 'ai-agent
           </div>
 
           {/* Tab Content */}
-          <div className="flex-1 p-6 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+          <div className="flex-1 p-3 sm:p-6 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
             {activeTab === 'ai-agents' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-gray-600 ">既定のエージェント</span>
                     <select

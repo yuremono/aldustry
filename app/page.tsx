@@ -48,7 +48,7 @@ const ASSISTANT_OPTIONS = ACTIVE_CLI_OPTIONS.map(({ id, name, icon }) => ({
 
 const SIDEBAR_STORAGE_KEY = 'claudable:sidebar-open';
 
-// 押すと入力欄に例文が入る。依頼主が「」の中を書き換えて送る
+// 押すと入力欄に例文が入る。
 const EXAMPLE_PROMPTS = [
   {
     text: '今のサイトを作り直す',
@@ -56,7 +56,7 @@ const EXAMPLE_PROMPTS = [
   },
   {
     text: '新しくサイトを作る',
-    prompt: 'ホームページを新しく作りたいです。お店の名前は「」、場所は「」、電話番号は「」、営業時間は「」です。'
+    prompt: 'ホームページを新しく作りたいです。何から始めればいいですか？'
   },
   {
     text: 'お知らせを変える',
@@ -124,10 +124,10 @@ export default function HomePage() {
   // Restore the sidebar preference; small screens start collapsed
   useEffect(() => {
     const storedPreference = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
-    if (storedPreference !== null) {
-      setSidebarOpen(storedPreference === 'true');
-    } else if (window.innerWidth < 1024) {
+    if (window.innerWidth < 1024) {
       setSidebarOpen(false);
+    } else if (storedPreference !== null) {
+      setSidebarOpen(storedPreference === 'true');
     }
   }, []);
 
@@ -594,7 +594,7 @@ export default function HomePage() {
 
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white text-gray-900">
+    <div className="flex h-dvh max-lg:flex-col overflow-hidden bg-white text-gray-900">
       {sidebarOpen ? (
         <>
           {/* Backdrop when the sidebar overlays the page on small screens */}
@@ -708,7 +708,7 @@ export default function HomePage() {
                           disabled={openingId !== null}
                           aria-busy={openingId === project.id}
                           title={`${project.name}\n${formatCliInfo(projectCli, project.selectedModel ?? undefined)}`}
-                          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-gray-200/60"
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2 max-lg:pr-24 py-2 text-left transition-colors hover:bg-gray-200/60"
                         >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white">
                             {openingId === project.id ? <Spinner /> : <Image src={projectIcon} alt="" width={16} height={16} className="h-4 w-4 object-contain" />}
@@ -720,7 +720,7 @@ export default function HomePage() {
                             </span>
                           </span>
                         </button>
-                        <div className="absolute right-1.5 top-1/2 hidden -translate-y-1/2 items-center gap-0.5 rounded-md bg-gray-100 p-0.5 shadow-sm ring-1 ring-gray-200 group-focus-within:flex group-hover:flex">
+                        <div className="absolute right-1.5 top-1/2 hidden max-lg:flex -translate-y-1/2 items-center gap-0.5 rounded-md bg-gray-100 p-0.5 shadow-sm ring-1 ring-gray-200 group-focus-within:flex group-hover:flex">
                           <button
                             type="button"
                             onClick={() => duplicateProject(project)}
@@ -766,7 +766,7 @@ export default function HomePage() {
           </aside>
         </>
       ) : (
-        <aside className="flex w-[60px] shrink-0 flex-col items-center gap-1 border-r border-gray-200 bg-white py-3">
+        <aside className="flex w-[60px] max-lg:h-12 max-lg:w-full max-lg:flex-row max-lg:justify-between max-lg:border-b max-lg:px-2 shrink-0 flex-col items-center gap-1 border-r border-gray-200 bg-white py-3">
           <Image src="/aldustry-mark.svg" alt="Aldustry" width={28} height={28} className="mb-2 h-7 w-7" />
           <button
             type="button"
@@ -779,7 +779,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => setShowGlobalSettings(true)}
-            className="mt-auto flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            className="mt-auto max-lg:mt-0 flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
             title="設定"
           >
             <Settings className="h-4 w-4" />
@@ -788,17 +788,17 @@ export default function HomePage() {
       )}
 
       {/* Main stage */}
-      <main className="flex min-w-0 flex-1 flex-col p-2">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col p-2">
         <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-gray-200/80 bg-gray-25">
           
-          <div className="relative flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12">
-            <div className="w-full max-w-[720px]">
+          <div className="relative flex flex-1 flex-col items-center overflow-y-auto px-3 py-4 sm:px-6 sm:py-12">
+            <div className="my-auto w-full max-w-[720px] shrink-0">
               <div className="mb-10 text-center">
                 <h1 className="select-none">
                   <Image src="/aldustry-logo.svg" alt="Aldustry" width={320} height={96} priority className="mx-auto h-16 w-auto sm:h-20" />
                 </h1>
                 <p className="mt-5 text-base font-light tracking-tight text-gray-600 sm:text-lg">
-                  今のサイトの URL を書いて「作り直して」と頼むだけ
+                  作りたいサイトや、変えたいところをひとこと
                 </p>
               </div>
 

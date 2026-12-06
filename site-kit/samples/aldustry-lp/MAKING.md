@@ -24,7 +24,7 @@ Aldustry の公式ページ（https://aldustry.yuremono.workers.dev ）は、Ald
 | 画像の加工 | ImageMagick（左右反転・切り抜き）、cwebp（WebP への変換） | https://imagemagick.org/ 、https://developers.google.com/speed/webp |
 | ロゴ | EB Garamond Italic（OFL）の文字をアウトライン化 | https://fonts.google.com/specimen/EB+Garamond |
 | 書体 | Zen Kaku Gothic New、Instrument Serif（Google Fonts） | https://fonts.google.com/ |
-| CSS の数値 | css-numbers スキル（作者の手元のスキル） | 一部の決まりは aldustry スキルの「build.mjs と style.css を書く」に入れてある |
+| CSS の数値 | css-numbers スキル | Aldustry に同梱（`.claude/skills/css-numbers`） |
 | 画面の確認 | ヘッドレスのブラウザでの撮影 | aldustry スキルの `shoot.mjs` で同じことができる |
 | 判断の補助 | TypeSafe の Jev（候補の絞り込み・画像の判定） | https://typesafe.ai/ 。有料・API キーが要る |
 | 公開 | Cloudflare Workers | aldustry スキルの `publish.mjs` |

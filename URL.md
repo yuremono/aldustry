@@ -2,3 +2,5 @@
 
 [localhost:3000/](<http://localhost:3000/>)
 - 「ChatGPT は Plus 以上」は、OpenAI の公式の案内で確かめました。Codex は Plus・Pro・Business のプランで使えます（[Codex の料金](https://developers.openai.com/codex/pricing.md)、[ChatGPT のプランで Codex を使う](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)）。
+[127.0.0.1:3457](<http://127.0.0.1:3457>)
+[127.0.0.1:3457/api/update?local=1](<http://127.0.0.1:3457/api/update?local=1>)

@@ -105,15 +105,15 @@ export function ProjectSettings({
       onClose={onClose}
       title="サイトの設定"
     >
-        <div className="flex h-full">
+        <div className="flex h-full max-md:flex-col">
           {/* Sidebar Tabs */}
-          <div className="w-56 bg-white border-r border-gray-200 ">
-          <nav className="p-4 space-y-1">
+          <div className="w-56 max-md:w-full max-md:border-b bg-white border-r border-gray-200 ">
+          <nav className="p-4 space-y-1 max-md:flex max-md:overflow-x-auto max-md:space-y-0 max-md:p-1">
             {availableTabs.map(tab => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-left transition-all duration-200 ${
+                className={`w-full max-md:w-auto max-md:shrink-0 flex items-center gap-3 px-4 py-2.5 rounded-lg text-left transition-all duration-200 ${
                   activeTab === tab.id
                     ? 'bg-gray-100 text-gray-900 '
                     : 'hover:bg-gray-50 text-gray-600 hover:text-gray-900 '
@@ -129,7 +129,7 @@ export function ProjectSettings({
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto bg-white ">
+        <div className="min-w-0 flex-1 overflow-y-auto bg-white ">
           {activeTab === 'general' && isProjectScoped && (
             <GeneralSettings
               projectId={projectId}

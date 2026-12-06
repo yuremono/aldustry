@@ -132,7 +132,7 @@ export function GeneralSettings({
 
   const nameError =
     normalizedName && !validateProjectName(normalizedName)
-      ? '1〜50 文字で入力してください（英数字・スペース・ハイフン・アンダースコア）。'
+      ? 'サイト名は1〜50文字で入力してください。日本語、英数字、空白、中点、丸括弧、ハイフン、アンダースコアが使えます。'
       : null;
 
   return (

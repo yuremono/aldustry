@@ -1,4 +1,4 @@
-(async () => {
+(async (extraImages) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // 遅れて読み込む写真を、すべて読み込んでから調べる
   await Promise.all([...document.images].map((im) => {
@@ -28,7 +28,7 @@
   const srOnly = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const r = p.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1) return true; } return false; };
   const all = [...document.body.querySelectorAll("*")].filter((el) => !["SCRIPT", "STYLE", "NOSCRIPT", "SOURCE"].includes(el.tagName) && visible(el));
 
-  const out = { vw, page: [], outside: [], scrollers: [], images: [], grids: [], photos: [], tables: [], labels: [], header: [], nav: [] };
+  const out = { shownPhotos: [], vw, page: [], outside: [], scrollers: [], images: [], grids: [], photos: [], tables: [], labels: [], header: [], nav: [], controls: [] };
 
   if (document.documentElement.scrollWidth > vw + 1) out.page.push(`ページ幅 ${document.documentElement.scrollWidth}px > 画面 ${vw}px`);
 
@@ -40,11 +40,24 @@
     if (s.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1) out.scrollers.push(`${name(el)} 中身 ${el.scrollWidth}px > 枠 ${el.clientWidth}px`);
   }
 
+  // 単色のボタン上に直接描く文字が、背景と同じ色になっていないか。
+  for (const el of all.filter((el) => el.matches("a[href], button"))) {
+    const style = getComputedStyle(el);
+    if (el.childElementCount || !el.textContent.trim() || style.backgroundImage !== "none" || style.textShadow !== "none") continue;
+    if (style.color.startsWith("rgb(") && style.color === style.backgroundColor) {
+      out.controls.push(`${name(el)}「${el.textContent.trim()}」の文字と背景が同じ色`);
+    }
+  }
+
   for (const im of document.images) {
     if (!visible(im)) continue;
     const r = im.getBoundingClientRect();
     const id = (im.getAttribute("src") ?? "").split("/").pop();
     if (!im.complete || im.naturalWidth === 0) { out.images.push(`${id} 読み込めていない`); continue; }
+    const source = new URL(im.currentSrc || im.src);
+    if (source.origin === location.origin && source.pathname.startsWith("/img/") && !srOnly(im) && (im.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true)) {
+      out.shownPhotos.push(source.pathname.slice(1));
+    }
     const fit = getComputedStyle(im).objectFit;
     if (fit === "fill") {
       const k = (r.width / r.height) / (im.naturalWidth / im.naturalHeight);
@@ -146,9 +159,14 @@
   }
 
   // 同じ写真を2か所で使わない
+  const allowedExtras = new Map();
+  for (const [src, extra] of extraImages) {
+    const key = new URL(src, document.baseURI).href.split("?")[0];
+    allowedExtras.set(key, (allowedExtras.get(key) ?? 0) + extra);
+  }
   const srcCount = new Map();
   for (const im of document.images) if (visible(im) && !im.closest("header, footer, nav")) { const k = (im.currentSrc || im.src).split("?")[0]; srcCount.set(k, (srcCount.get(k) ?? 0) + 1); }
-  for (const [k, n] of srcCount) if (n > 1) out.images.push(`${k.split("/").pop()} を ${n} か所で使っている`);
+  for (const [k, n] of srcCount) if (n > 1 + (allowedExtras.get(k) ?? 0)) out.images.push(`${k.split("/").pop()} を ${n} か所で使っている`);
 
   return JSON.stringify(out);
-})()
+})

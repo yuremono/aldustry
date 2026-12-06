@@ -52,3 +52,53 @@
     box-shadow: none;
   }
 }
+
+.workspace-tabs { display: none; }
+
+@media (max-width: 1023px) {
+  .workspace { height: var(--visible-height, 100dvh); padding-bottom: env(safe-area-inset-bottom); }
+  .workspace-header {
+    height: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 0 8px 4px;
+  }
+  .workspace-title { width: auto !important; padding: 0; }
+  .workspace-tools { display: contents; }
+  .workspace-actions { grid-area: 1 / 2; gap: 0; }
+  .workspace-header button, .workspace-actions a { min-height: 44px; }
+  .workspace-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-column: 1 / -1;
+    grid-row: 2;
+    background: #f3f4f6;
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .workspace-tabs button { font-size: 14px; border-radius: 6px; }
+  .workspace-tabs button[aria-pressed="true"] {
+    background: white;
+    color: #183f8a;
+    font-weight: 600;
+    box-shadow: 0 1px 3px #0002;
+  }
+  .preview-tools { grid-column: 1 / -1; flex-wrap: wrap; padding-top: 4px; }
+  .preview-tools > div:first-child { min-width: 100px; }
+  .workspace .checkpoint-panel {
+    position: fixed; inset: 48px 8px auto; width: auto; max-height: 70dvh;
+  }
+  .chat-pane { width: 100% !important; border-right: 0; }
+  .work-pane { padding: 0; }
+  .desktop-view-switch, .chat-pane [role="separator"],
+  .workspace[data-mobile-panel="chat"] :is(.work-pane, .preview-tools),
+  .workspace:not([data-mobile-panel="chat"]) .chat-pane { display: none; }
+  .composer button { min-height: 40px; }
+  .composer [role="menu"] { max-height: 40dvh; overflow-y: auto; }
+  .composer textarea { max-height: 24dvh; font-size: 16px; }
+  .composer:has([role="menu"]) [role="menu"] {
+    right: auto; left: 0; width: min(16rem, 100%);
+  }
+  .composer div:has(> [role="menu"]) { position: static; }
+}

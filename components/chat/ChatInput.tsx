@@ -438,7 +438,7 @@ export default function ChatInput({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className={`relative border bg-white shadow-sm ${home ? 'rounded-2xl' : 'rounded-xl'} transition-[border-color,box-shadow] duration-150 ${
+      className={`composer relative border bg-white shadow-sm ${home ? 'rounded-2xl' : 'rounded-xl'} transition-[border-color,box-shadow] duration-150 ${
         isDragOver
           ? 'border-brand-400 ring-4 ring-brand-500/15'
           : 'border-gray-200 focus-within:border-gray-900 focus-within:shadow-[3px_3px_0_theme(colors.ink.blue)]'
@@ -508,7 +508,7 @@ export default function ChatInput({
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         onKeyDown={handleKeyDown}
-        className={`block w-full resize-none bg-transparent text-gray-900 ${home ? 'min-h-[96px] px-5 pt-4 text-base leading-relaxed' : 'min-h-[56px] px-4 pt-3 text-[15px] leading-6'} placeholder:text-gray-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`block w-full resize-none bg-transparent text-gray-900 ${home ? 'min-h-[96px] px-5 pt-4 text-base leading-relaxed' : 'min-h-[56px] px-4 pt-3 text-base md:text-[15px] leading-6'} placeholder:text-gray-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50`}
         id="chatinput"
         rows={home ? 3 : 2}
         placeholder={placeholder}

@@ -9,8 +9,5 @@ export function generateProjectId(): string {
  * Validate project name
  */
 export function validateProjectName(name: string): boolean {
-  // Allow alphanumeric, hyphens, underscores, spaces
-  // Min length: 1, Max length: 50
-  const regex = /^[a-zA-Z0-9-_ ]{1,50}$/;
-  return regex.test(name);
+  return /^[\p{L}\p{M}\p{N}々・ー（）() _　-]{1,50}$/u.test(name.normalize('NFC'));
 }

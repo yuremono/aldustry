@@ -40,12 +40,9 @@ interface CodexEvent {
   };
 }
 
-const AUTO_INSTRUCTIONS = `Act autonomously without asking for confirmations.
-Use apply_patch to create and modify files directly in the current working directory (do not create subdirectories unless the user explicitly requests it).
-Use exec_command to run, build, and test as needed.
-You have full permissions. Keep taking concrete actions until the task is complete.
+const AUTO_INSTRUCTIONS = `Work directly in the current project and carry out routine implementation steps autonomously.
 ${SITE_SYSTEM_PROMPT}
-Prefer concise status updates over questions.`;
+When the client needs imagery, check the Codex sign-in method and the built-in tools available in this session. With ChatGPT sign-in and built-in image generation available, offer to generate an image for the intended use first. Generate after the client agrees or has explicitly requested it. Otherwise follow the skill's free-material and photo-free options.`;
 
 const STATUS_LABELS: Record<string, string> = {
   starting: 'Initializing Codex CLI...',

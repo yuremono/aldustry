@@ -22,14 +22,12 @@ const EXPECTED_LEVELS = {
     'claude-haiku-5-5': CLAUDE_LEVELS,
   },
   codex: {
-    'codex-default': [],
     'gpt-6.2-astra': ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
     'gpt-6.2-sol': ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
     'gpt-6.1-terra': ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
     'gpt-6-luna': ['low', 'medium', 'high', 'xhigh', 'max'],
   },
   gemini: {
-    'gemini-default': [],
     'gemini-4-neon': ['low', 'medium', 'high', 'xhigh'],
     'gemini-4-carbon': ['low', 'medium', 'high'],
     'gemini-4-hydrogen': ['low', 'medium', 'high', 'xhigh'],
@@ -55,7 +53,7 @@ async function main() {
   }
   // Ids that earlier catalogs stored get the levels of the model they now resolve to
   assert.deepEqual([...cli.getReasoningEffortsForModel('claude', 'claude-opus-4-7')], CLAUDE_LEVELS);
-  assert.deepEqual([...cli.getReasoningEffortsForModel('codex', 'gpt-5')], []);
+  assert.deepEqual([...cli.getReasoningEffortsForModel('codex', 'gpt-5')], EXPECTED_LEVELS.codex['gpt-6-luna']);
   console.log('PASS levels for every model');
 
   const { buildCodexArgs } = load('lib/services/cli/codex');
